@@ -1,6 +1,7 @@
 import { GraphApolloClient, useQuery } from '@secured-finance/sf-graph-client';
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
+import { useIsSubgraphSupported } from 'src/hooks/useIsSubgraphSupported';
 import { RootState } from 'src/store/types';
 
 type QueryResult<T> = {
@@ -56,6 +57,8 @@ export function useGraphClientHook<T, TVariables, K extends keyof T>(
     const block = useSelector(
         (state: RootState) => state.blockchain.latestBlock
     );
+    const chainId = useSelector((state: RootState) => state.blockchain.chainId);
+    const isSubgraphSupported = useIsSubgraphSupported(chainId);
 
     const { refetch, networkStatus, loading } = useQuery<T, TVariables>(
         queryDocument,
@@ -68,7 +71,7 @@ export function useGraphClientHook<T, TVariables, K extends keyof T>(
             fetchPolicy: 'network-only',
             notifyOnNetworkStatusChange: true,
             pollInterval: undefined,
-            skip,
+            skip: skip || !isSubgraphSupported,
             onCompleted: data => {
                 setResult({
                     data: entity ? data?.[entity] : data,

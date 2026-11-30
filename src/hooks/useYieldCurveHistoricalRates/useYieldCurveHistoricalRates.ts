@@ -9,10 +9,13 @@ import { RootState } from 'src/store/types';
 import { HistoricalYieldIntervals } from 'src/types';
 import { Rate } from 'src/utils';
 import { LoanValue } from 'src/utils/entities';
+import { useIsSubgraphSupported } from '../useIsSubgraphSupported';
 import { baseContracts, useLendingMarkets } from '../useLendingMarkets';
 import { zeroRates } from './constant';
 
 const useHistoricalRates = (maturityList: number[], currency: string) => {
+    const chainId = useSelector((state: RootState) => state.blockchain.chainId);
+    const isSubgraphSupported = useIsSubgraphSupported(chainId);
     const intervals = useMemo(() => {
         const now = Math.floor(Date.now() / 1000);
         return Object.values(HistoricalYieldIntervals).map(
@@ -29,7 +32,7 @@ const useHistoricalRates = (maturityList: number[], currency: string) => {
         [intervals, maturityList, currency]
     );
 
-    const shouldSkip = maturityList.length === 0;
+    const shouldSkip = !isSubgraphSupported || maturityList.length === 0;
 
     const { data, loading } = useQuery(
         TRANSACTIONS_BY_TIMESTAMP_AND_MATURITY_QUERY(
