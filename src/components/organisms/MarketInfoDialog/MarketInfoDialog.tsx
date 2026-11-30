@@ -81,26 +81,32 @@ export const MarketInfoDialog = ({
                                     </span>
                                 </div>
                             </li>
-                            <li className='flex justify-between'>
-                                <span>24h High</span>
-                                <span>{marketInfo?.high}</span>
-                            </li>
-                            <li className='flex justify-between'>
-                                <span>24h Low</span>
-                                <span>{marketInfo?.low}</span>
-                            </li>
-                            <li className='flex justify-between'>
-                                <span>24h Volume</span>
-                                <Tooltip
-                                    iconElement={
-                                        <span>{volumeInfo?.volume24H}</span>
-                                    }
-                                >
-                                    <span>
-                                        24h Vol: {volumeInfo?.volumeInUSD}
-                                    </span>
-                                </Tooltip>
-                            </li>
+                            {marketInfo && (
+                                <>
+                                    <li className='flex justify-between'>
+                                        <span>24h High</span>
+                                        <span>{marketInfo.high}</span>
+                                    </li>
+                                    <li className='flex justify-between'>
+                                        <span>24h Low</span>
+                                        <span>{marketInfo.low}</span>
+                                    </li>
+                                </>
+                            )}
+                            {volumeInfo && (
+                                <li className='flex justify-between'>
+                                    <span>24h Volume</span>
+                                    <Tooltip
+                                        iconElement={
+                                            <span>{volumeInfo.volume24H}</span>
+                                        }
+                                    >
+                                        <span>
+                                            24h Vol: {volumeInfo.volumeInUSD}
+                                        </span>
+                                    </Tooltip>
+                                </li>
+                            )}
                             <li className='flex justify-between'>
                                 <span>{currency} Price</span>
                                 <span className='flex items-center gap-1'>

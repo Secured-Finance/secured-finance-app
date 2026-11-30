@@ -32,4 +32,17 @@ describe('MarketInfoDialog Component', () => {
         expect(screen.getByText('520 WFIL')).toBeInTheDocument();
         expect(screen.getByRole('link')).toHaveAttribute('target', '_blank');
     });
+
+    it('hides the 24h High and Low rows when there is no market info', () => {
+        render(<Default marketInfo={undefined} />);
+        expect(screen.queryByText('24h High')).not.toBeInTheDocument();
+        expect(screen.queryByText('24h Low')).not.toBeInTheDocument();
+        expect(screen.getByText('24h Volume')).toBeInTheDocument();
+    });
+
+    it('hides the 24h Volume row when there is no volume info', () => {
+        render(<Default volumeInfo={undefined} />);
+        expect(screen.queryByText('24h Volume')).not.toBeInTheDocument();
+        expect(screen.getByText('24h High')).toBeInTheDocument();
+    });
 });
