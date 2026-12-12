@@ -1,6 +1,7 @@
 import { GraphApolloClient, useQuery } from '@secured-finance/sf-graph-client';
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
+import { useIsSubgraphSupported } from 'src/hooks/useIsSubgraphSupported';
 import { RootState } from 'src/store/types';
 
 type QueryResult<T> = {
@@ -56,6 +57,10 @@ export function useGraphClientHook<T, TVariables, K extends keyof T>(
     const block = useSelector(
         (state: RootState) => state.blockchain.latestBlock
     );
+    const chainId = useSelector((state: RootState) => state.blockchain.chainId);
+    const isSubgraphSupported = useIsSubgraphSupported(chainId);
+
+    const shouldSkip = skip || !isSubgraphSupported;
 
     const { refetch, networkStatus, loading } = useQuery<T, TVariables>(
         queryDocument,
@@ -68,7 +73,7 @@ export function useGraphClientHook<T, TVariables, K extends keyof T>(
             fetchPolicy: 'network-only',
             notifyOnNetworkStatusChange: true,
             pollInterval: undefined,
-            skip,
+            skip: shouldSkip,
             onCompleted: data => {
                 setResult({
                     data: entity ? data?.[entity] : data,
@@ -92,10 +97,20 @@ export function useGraphClientHook<T, TVariables, K extends keyof T>(
     );
 
     useEffect(() => {
-        if (realTime) {
+        if (realTime && !shouldSkip) {
             refetch?.();
         }
-    }, [block, refetch, realTime]);
+    }, [block, refetch, realTime, shouldSkip]);
+
+    if (shouldSkip) {
+        return {
+            data: undefined,
+            error: undefined,
+            refetch: undefined,
+            networkStatus: undefined,
+            loading: false,
+        };
+    }
 
     return result;
 }

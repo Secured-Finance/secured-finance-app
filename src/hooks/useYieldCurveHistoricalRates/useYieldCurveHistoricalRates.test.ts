@@ -1,6 +1,8 @@
+import { useQuery } from '@apollo/client';
 import { renderHook } from '@testing-library/react';
 import { HistoricalYieldIntervals } from 'src/types';
 import { Rate } from 'src/utils';
+import { useIsSubgraphSupported } from '../useIsSubgraphSupported';
 import { useLendingMarkets } from '../useLendingMarkets';
 import { useYieldCurveMarketRatesHistorical } from './index';
 
@@ -22,6 +24,10 @@ jest.mock('react-redux', () => ({
 
 jest.mock('../useLendingMarkets', () => ({
     useLendingMarkets: jest.fn(),
+}));
+
+jest.mock('../useIsSubgraphSupported', () => ({
+    useIsSubgraphSupported: jest.fn(() => true),
 }));
 
 jest.mock('@apollo/client', () => ({
@@ -69,5 +75,42 @@ describe('useYieldCurveMarketRatesHistorical', () => {
         expect(
             result.current.historicalRates[HistoricalYieldIntervals['30M']]
         ).toEqual([]);
+    });
+
+    describe('subgraph support', () => {
+        const openMarket = {
+            data: {
+                ETH: [
+                    {
+                        name: 'Open Market',
+                        maturity: 1700000000,
+                        isOpened: true,
+                        isPreOrderPeriod: false,
+                        isItayosePeriod: false,
+                    },
+                ],
+            },
+        };
+
+        const lastSkip = () =>
+            (useQuery as jest.Mock).mock.calls.at(-1)?.[1].skip;
+
+        beforeEach(() => {
+            (useLendingMarkets as jest.Mock).mockImplementation(
+                () => openMarket
+            );
+        });
+
+        it('should query historical rates on a chain with a subgraph', () => {
+            (useIsSubgraphSupported as jest.Mock).mockReturnValue(true);
+            renderHook(() => useYieldCurveMarketRatesHistorical());
+            expect(lastSkip()).toBe(false);
+        });
+
+        it('should skip the query on a chain without a subgraph', () => {
+            (useIsSubgraphSupported as jest.Mock).mockReturnValue(false);
+            renderHook(() => useYieldCurveMarketRatesHistorical());
+            expect(lastSkip()).toBe(true);
+        });
     });
 });
