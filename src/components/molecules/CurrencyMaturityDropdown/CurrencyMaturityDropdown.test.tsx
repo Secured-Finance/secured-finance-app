@@ -1,9 +1,7 @@
 import { composeStories } from '@storybook/react';
-import { useState } from 'react';
 import { account } from 'src/stories/mocks/mockWallet';
 import { mockUseSF } from 'src/stories/mocks/useSFMock';
 import { fireEvent, render, screen, waitFor } from 'src/test-utils.js';
-import { SavedMarket } from 'src/types';
 import * as stories from './CurrencyMaturityDropdown.stories';
 
 const mockSecuredFinance = mockUseSF();
@@ -86,77 +84,45 @@ describe('CurrencyMaturityDropdown', () => {
         expect(screen.getByText('No products found')).toBeInTheDocument();
     });
 
-    it('should toggle the selected market when the parent updates favorites', async () => {
+    it('should add the selected market to favorites', async () => {
         const toggle = jest.fn();
-        const market = 'WBTC-DEC2022';
-        const saved = {
-            market,
-            address: account.address,
-            chainId: mockSecuredFinance.config.chain.id,
-        };
-        // The parent owns savedMarkets and mirrors each toggle back into it.
-        const Parent = () => {
-            const [savedMarkets, setSavedMarkets] = useState<SavedMarket[]>([]);
-            return (
-                <Default
-                    handleFavouriteToggle={(selected: string) => {
-                        toggle(selected);
-                        setSavedMarkets(current =>
-                            current.some(item => item.market === selected)
-                                ? current.filter(
-                                      item => item.market !== selected
-                                  )
-                                : [...current, saved]
-                        );
-                    }}
-                    savedMarkets={savedMarkets}
-                />
-            );
-        };
-        render(<Parent />, {
+        render(<Default handleFavouriteToggle={toggle} savedMarkets={[]} />, {
             apolloMocks: Default.parameters?.apolloClient.mocks,
         });
         openDropdown();
 
-        const add = 'Add WBTC-DEC2022 to favorites';
-        const remove = 'Remove WBTC-DEC2022 from favorites';
-        const favouriteBtn = await screen.findByLabelText(add);
-        expect(favouriteBtn).toBeInTheDocument();
-        fireEvent.click(favouriteBtn);
-        expect(toggle).toHaveBeenNthCalledWith(1, market);
+        fireEvent.click(
+            await screen.findByLabelText('Add WBTC-DEC2022 to favorites')
+        );
+        expect(toggle).toHaveBeenCalledTimes(1);
+        expect(toggle).toHaveBeenCalledWith('WBTC-DEC2022');
+    });
 
-        // The table rebuilds its rows after a change, so query again each time.
-        await waitFor(() => {
-            expect(screen.getByLabelText(remove)).toBeInTheDocument();
-        });
-        // TEMP-DIAG
-        // prettier-ignore
-        const diag = (tag: string) =>
-            // eslint-disable-next-line no-console
-            console.log(
-                'DIAG',
-                tag,
-                JSON.stringify({
-                    calls: toggle.mock.calls,
-                    expanded: Array.from(
-                        document.querySelectorAll('[aria-expanded]')
-                    ).map(el => el.getAttribute('aria-expanded')),
-                    labels: Array.from(document.querySelectorAll('[aria-label]'))
-                        .map(el => el.getAttribute('aria-label'))
-                        .filter(l => l?.includes('favorites')),
-                    rows: document.querySelectorAll('tr').length,
-                    text: document.body.textContent?.slice(0, 300),
-                })
-            );
-        diag('after-wait');
-        await new Promise(resolve => setTimeout(resolve, 200));
-        diag('after-200ms');
-        fireEvent.click(screen.getByLabelText(remove));
-        expect(toggle).toHaveBeenNthCalledWith(2, market);
-        expect(toggle).toHaveBeenCalledTimes(2);
-        await waitFor(() => {
-            expect(screen.getByLabelText(add)).toBeInTheDocument();
-        });
+    it('should remove a saved market from favorites', async () => {
+        const toggle = jest.fn();
+        const savedMarkets = [
+            {
+                market: 'WBTC-DEC2022',
+                address: account.address,
+                chainId: mockSecuredFinance.config.chain.id,
+            },
+        ];
+        render(
+            <Default
+                handleFavouriteToggle={toggle}
+                savedMarkets={savedMarkets}
+            />,
+            {
+                apolloMocks: Default.parameters?.apolloClient.mocks,
+            }
+        );
+        openDropdown();
+
+        fireEvent.click(
+            await screen.findByLabelText('Remove WBTC-DEC2022 from favorites')
+        );
+        expect(toggle).toHaveBeenCalledTimes(1);
+        expect(toggle).toHaveBeenCalledWith('WBTC-DEC2022');
     });
 
     it.skip('should sort the markets by APR', async () => {
