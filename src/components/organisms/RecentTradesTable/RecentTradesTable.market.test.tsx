@@ -65,7 +65,7 @@ describe('Recent Trades market changes', () => {
     });
 
     it('keeps the selected side when switching maturities', async () => {
-        jest.spyOn(Date, 'now').mockReturnValue(to * 1000);
+        const now = jest.spyOn(Date, 'now').mockReturnValue(to * 1000);
         const lendOnly = (market: number) => ({
             request: {
                 ...request,
@@ -73,6 +73,7 @@ describe('Recent Trades market changes', () => {
                     ...request.variables,
                     maturity: market,
                     sides: [OrderSide.LEND],
+                    to: to + 60,
                 },
             },
             result: { data: { transactionHistory: [], lastTransaction: [] } },
@@ -86,7 +87,9 @@ describe('Recent Trades market changes', () => {
         });
         await screen.findByText(notice);
         const name = 'Show Only Lend Orders';
+        now.mockReturnValue((to + 60) * 1000);
         fireEvent.click(screen.getByRole('button', { name }));
+        expect(screen.queryByRole('link')).not.toBeInTheDocument();
         await screen.findByText('No transactions found');
 
         rerender(table(nextMaturity));
