@@ -130,6 +130,7 @@ describe('CurrencyMaturityDropdown', () => {
             expect(screen.getByLabelText(remove)).toBeInTheDocument();
         });
         // TEMP-DIAG
+        // prettier-ignore
         const diag = (tag: string) =>
             // eslint-disable-next-line no-console
             console.log(
