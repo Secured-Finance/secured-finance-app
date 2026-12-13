@@ -42,13 +42,18 @@ jobs:
         uses: cypress-io/github-action@18016a55674bd02cabf197de5762a1710cb5577c # v7.4.9
         with:
           install: false
+          browser: chrome
           start: npx serve ./build -l 3000
           wait-on: 'http://localhost:3000'
           wait-on-timeout: 180
           record: false
           component: false
         env:
+          SF_RUN_SUMMARY: ${{ runner.temp }}/cypress-results.json
           CYPRESS_TENDERLY_KEY: ${{ secrets.TENDERLY_KEY }}
+
+      - name: Require executed Cypress tests
+        run: node scripts/check-test-results.js cypress "$RUNNER_TEMP/cypress-results.json"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
