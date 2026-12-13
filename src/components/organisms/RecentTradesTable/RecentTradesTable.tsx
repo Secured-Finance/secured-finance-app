@@ -11,7 +11,7 @@ import { toBytes32 } from '@secured-finance/sf-graph-client';
 import queries from '@secured-finance/sf-graph-client/dist/graphclients';
 import clsx from 'clsx';
 import dayjs from 'dayjs';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import ArrowUpSquare from 'src/assets/icons/arrow-up-square.svg';
 import ShowFirstIcon from 'src/assets/icons/orderbook-first.svg';
 import ShowAllIcon from 'src/assets/icons/orderbook-full.svg';
@@ -32,25 +32,43 @@ export const RecentTradesTable = ({
     currency,
     maturity,
 }: RecentTradesTableProps) => {
-    const [timestamp, setTimestamp] = useState<number>(() =>
-        Math.round(Date.now() / 1000)
-    );
-    const { blockExplorerUrl } = useBlockExplorerUrl();
     const [showSide, setShowSide] = useState<OrderSide | null>(null);
+    const chainId = useSF()?.config.chain.id;
 
-    useEffect(() => {
-        setTimestamp(Math.round(new Date().getTime() / 1000));
-    }, []);
+    // Keep the filter, but give each market its own query state and time window.
+    return (
+        <MarketTrades
+            key={`${chainId}-${currency}-${maturity}`}
+            chainId={chainId}
+            currency={currency}
+            maturity={maturity}
+            showSide={showSide}
+            setShowSide={setShowSide}
+        />
+    );
+};
 
-    const securedFinance = useSF();
-    const currentChainId = securedFinance?.config.chain.id;
+type MarketTradesProps = RecentTradesTableProps & {
+    chainId?: number;
+    showSide: OrderSide | null;
+    setShowSide: (side: OrderSide | null) => void;
+};
 
-    const isSubgraphSupported = useIsSubgraphSupported(currentChainId);
+const MarketTrades = ({
+    chainId,
+    currency,
+    maturity,
+    showSide,
+    setShowSide,
+}: MarketTradesProps) => {
+    const [timestamp] = useState(() => Math.round(Date.now() / 1000));
+    const { blockExplorerUrl } = useBlockExplorerUrl();
+    const isSubgraphSupported = useIsSubgraphSupported(chainId);
 
     const { data: transactionHistory, loading } = useGraphClientHook(
         {
             currency: toBytes32(currency),
-            maturity: maturity,
+            maturity,
             from: -1,
             to: timestamp,
             first: 100,
