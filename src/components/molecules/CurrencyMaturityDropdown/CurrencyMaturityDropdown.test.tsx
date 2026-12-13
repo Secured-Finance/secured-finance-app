@@ -129,6 +129,27 @@ describe('CurrencyMaturityDropdown', () => {
         await waitFor(() => {
             expect(screen.getByLabelText(remove)).toBeInTheDocument();
         });
+        // TEMP-DIAG
+        const diag = (tag: string) =>
+            // eslint-disable-next-line no-console
+            console.log(
+                'DIAG',
+                tag,
+                JSON.stringify({
+                    calls: toggle.mock.calls,
+                    expanded: Array.from(
+                        document.querySelectorAll('[aria-expanded]')
+                    ).map(el => el.getAttribute('aria-expanded')),
+                    labels: Array.from(document.querySelectorAll('[aria-label]'))
+                        .map(el => el.getAttribute('aria-label'))
+                        .filter(l => l?.includes('favorites')),
+                    rows: document.querySelectorAll('tr').length,
+                    text: document.body.textContent?.slice(0, 300),
+                })
+            );
+        diag('after-wait');
+        await new Promise(resolve => setTimeout(resolve, 200));
+        diag('after-200ms');
         fireEvent.click(screen.getByLabelText(remove));
         expect(toggle).toHaveBeenNthCalledWith(2, market);
         expect(toggle).toHaveBeenCalledTimes(2);
