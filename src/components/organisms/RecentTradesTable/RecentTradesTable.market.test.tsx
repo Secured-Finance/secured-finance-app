@@ -76,7 +76,19 @@ describe('Recent Trades market changes', () => {
                     to: to + 60,
                 },
             },
-            result: { data: { transactionHistory: [], lastTransaction: [] } },
+            result: {
+                data: {
+                    transactionHistory:
+                        market === maturity
+                            ? result.data.transactionHistory.filter(
+                                  trade => trade.side === OrderSide.LEND
+                              )
+                            : [],
+                    // The latest trade stays the same across side filters.
+                    lastTransaction:
+                        market === maturity ? result.data.lastTransaction : [],
+                },
+            },
         });
         const { rerender } = render(table(maturity), {
             apolloMocks: [
@@ -90,7 +102,7 @@ describe('Recent Trades market changes', () => {
         now.mockReturnValue((to + 60) * 1000);
         fireEvent.click(screen.getByRole('button', { name }));
         expect(screen.queryByRole('link')).not.toBeInTheDocument();
-        await screen.findByText('No transactions found');
+        expect(await screen.findAllByRole('link')).toHaveLength(1);
 
         rerender(table(nextMaturity));
         expect(screen.getByRole('button', { name })).toHaveClass(
