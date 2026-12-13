@@ -1,4 +1,5 @@
 import { composeStories } from '@storybook/react';
+import { account } from 'src/stories/mocks/mockWallet';
 import { mockUseSF } from 'src/stories/mocks/useSFMock';
 import { fireEvent, render, screen, waitFor } from 'src/test-utils.js';
 import * as stories from './CurrencyMaturityDropdown.stories';
@@ -83,24 +84,41 @@ describe('CurrencyMaturityDropdown', () => {
         expect(screen.getByText('No products found')).toBeInTheDocument();
     });
 
-    it.skip('should toggle favourite button when clicked', async () => {
-        render(<Default />, {
+    it('should toggle the selected market when the parent updates favorites', async () => {
+        const toggle = jest.fn();
+        const market = 'WBTC-DEC2022';
+        const saved = {
+            market,
+            address: account.address,
+            chainId: mockSecuredFinance.config.chain.id,
+        };
+        const dropdown = (isSaved: boolean) => (
+            <Default
+                handleFavouriteToggle={toggle}
+                savedMarkets={isSaved ? [saved] : []}
+            />
+        );
+        const { rerender } = render(dropdown(false), {
             apolloMocks: Default.parameters?.apolloClient.mocks,
         });
-
         openDropdown();
 
-        await waitFor(() => {
-            const favouriteBtn = screen.getByLabelText(
-                'Add WBTC-DEC2022 to favorites'
-            );
-            expect(favouriteBtn).toBeInTheDocument();
-            fireEvent.click(favouriteBtn);
-        });
+        const add = 'Add WBTC-DEC2022 to favorites';
+        const remove = 'Remove WBTC-DEC2022 from favorites';
+        const favouriteBtn = await screen.findByLabelText(add);
+        expect(favouriteBtn).toBeInTheDocument();
+        fireEvent.click(favouriteBtn);
+        expect(toggle).toHaveBeenNthCalledWith(1, market);
 
-        expect(
-            screen.getByLabelText('Remove WBTC-DEC2022 from favorites')
-        ).toBeInTheDocument();
+        // The parent owns savedMarkets. Reflect each change back into the dropdown.
+        rerender(dropdown(true));
+        const removeBtn = await screen.findByLabelText(remove);
+        expect(removeBtn).toBeInTheDocument();
+        fireEvent.click(removeBtn);
+        expect(toggle).toHaveBeenNthCalledWith(2, market);
+        expect(toggle).toHaveBeenCalledTimes(2);
+        rerender(dropdown(false));
+        expect(await screen.findByLabelText(add)).toBeInTheDocument();
     });
 
     it.skip('should sort the markets by APR', async () => {
