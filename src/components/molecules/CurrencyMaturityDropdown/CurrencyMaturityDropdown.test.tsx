@@ -125,12 +125,16 @@ describe('CurrencyMaturityDropdown', () => {
         fireEvent.click(favouriteBtn);
         expect(toggle).toHaveBeenNthCalledWith(1, market);
 
-        const removeBtn = await screen.findByLabelText(remove);
-        expect(removeBtn).toBeInTheDocument();
-        fireEvent.click(removeBtn);
+        // The table rebuilds its rows after a change, so query again each time.
+        await waitFor(() => {
+            expect(screen.getByLabelText(remove)).toBeInTheDocument();
+        });
+        fireEvent.click(screen.getByLabelText(remove));
         expect(toggle).toHaveBeenNthCalledWith(2, market);
         expect(toggle).toHaveBeenCalledTimes(2);
-        expect(await screen.findByLabelText(add)).toBeInTheDocument();
+        await waitFor(() => {
+            expect(screen.getByLabelText(add)).toBeInTheDocument();
+        });
     });
 
     it.skip('should sort the markets by APR', async () => {
