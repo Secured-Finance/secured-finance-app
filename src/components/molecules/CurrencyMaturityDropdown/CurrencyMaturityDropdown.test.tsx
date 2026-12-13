@@ -1,7 +1,9 @@
 import { composeStories } from '@storybook/react';
+import { useState } from 'react';
 import { account } from 'src/stories/mocks/mockWallet';
 import { mockUseSF } from 'src/stories/mocks/useSFMock';
 import { fireEvent, render, screen, waitFor } from 'src/test-utils.js';
+import { SavedMarket } from 'src/types';
 import * as stories from './CurrencyMaturityDropdown.stories';
 
 const mockSecuredFinance = mockUseSF();
@@ -92,13 +94,26 @@ describe('CurrencyMaturityDropdown', () => {
             address: account.address,
             chainId: mockSecuredFinance.config.chain.id,
         };
-        const dropdown = (isSaved: boolean) => (
-            <Default
-                handleFavouriteToggle={toggle}
-                savedMarkets={isSaved ? [saved] : []}
-            />
-        );
-        const { rerender } = render(dropdown(false), {
+        // The parent owns savedMarkets and mirrors each toggle back into it.
+        const Parent = () => {
+            const [savedMarkets, setSavedMarkets] = useState<SavedMarket[]>([]);
+            return (
+                <Default
+                    handleFavouriteToggle={(selected: string) => {
+                        toggle(selected);
+                        setSavedMarkets(current =>
+                            current.some(item => item.market === selected)
+                                ? current.filter(
+                                      item => item.market !== selected
+                                  )
+                                : [...current, saved]
+                        );
+                    }}
+                    savedMarkets={savedMarkets}
+                />
+            );
+        };
+        render(<Parent />, {
             apolloMocks: Default.parameters?.apolloClient.mocks,
         });
         openDropdown();
@@ -110,14 +125,11 @@ describe('CurrencyMaturityDropdown', () => {
         fireEvent.click(favouriteBtn);
         expect(toggle).toHaveBeenNthCalledWith(1, market);
 
-        // The parent owns savedMarkets. Reflect each change back into the dropdown.
-        rerender(dropdown(true));
         const removeBtn = await screen.findByLabelText(remove);
         expect(removeBtn).toBeInTheDocument();
         fireEvent.click(removeBtn);
         expect(toggle).toHaveBeenNthCalledWith(2, market);
         expect(toggle).toHaveBeenCalledTimes(2);
-        rerender(dropdown(false));
         expect(await screen.findByLabelText(add)).toBeInTheDocument();
     });
 
