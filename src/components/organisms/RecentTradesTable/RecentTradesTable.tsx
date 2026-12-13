@@ -86,7 +86,11 @@ const MarketTrades = ({
     const { blockExplorerUrl } = useBlockExplorerUrl();
     const isSubgraphSupported = useIsSubgraphSupported(chainId);
 
-    const { data: transactionHistory, loading } = useGraphClientHook(
+    const {
+        data: transactionHistory,
+        loading,
+        error,
+    } = useGraphClientHook(
         {
             currency: toBytes32(currency),
             maturity,
@@ -170,9 +174,15 @@ const MarketTrades = ({
                 loadingContent={<Spinner />}
                 isLoading={loading}
                 emptyContent={
-                    <span className='text-xs text-neutral-300'>
-                        No transactions found
-                    </span>
+                    error ? (
+                        <span role='alert' className='text-xs text-neutral-300'>
+                            Recent trades unavailable. Please try again.
+                        </span>
+                    ) : (
+                        <span className='text-xs text-neutral-300'>
+                            No transactions found
+                        </span>
+                    )
                 }
             >
                 {(item: TradeMetadata) => {
