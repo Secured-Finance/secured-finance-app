@@ -16,8 +16,6 @@ on:
     secrets:
       CODECOV_TOKEN:
         required: true
-      CHROMATIC_PROJECT_TOKEN:
-        required: true
       ALCHEMY_API_KEY:
         required: true
       AMPLITUDE_API_KEY:
@@ -111,15 +109,7 @@ jobs:
       - name: Build Web App
         run: npm run build
 
-      - name: Build Storybook
-        if: inputs.environment_name == 'development' || inputs.environment_name == 'ci-build'
-        uses: chromaui/action@6efa19d4a40404313897de5a6d516e0333a2a787 # v18.14.5
-        with:
-          projectToken: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
-          exitOnceUploaded: true
-          skip: "main"
-          onlyChanged: true
-
+      # SF-1583: Pause Chromatic uploads pending a separate publication review.
       - name: Publish Web App
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
