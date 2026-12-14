@@ -62,6 +62,12 @@ jobs:
       - name: Build Native Dependencies
         run: npm rebuild canvas sharp esbuild @swc/core
 
+      - name: Check Storybook build without publishing
+        if: inputs.environment_name == 'development' || inputs.environment_name == 'ci-build'
+        env:
+          STORYBOOK_DISABLE_TELEMETRY: '1'
+        run: npm run build-storybook -- --output-dir "$RUNNER_TEMP/storybook-static"
+
       - run: |
           cat <<'EOF' > .env.local
           NEXT_PUBLIC_ALCHEMY_API_KEY=${{ secrets.ALCHEMY_API_KEY }}
