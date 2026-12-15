@@ -20,6 +20,8 @@ describe('RecentTradesTable component', () => {
 
     it('should display the spinner when loading', () => {
         // The query is skipped without a client, so provide one on a chain with a subgraph.
+        // The story mocks are keyed on a fixed timestamp, so the live query finds no match and warns.
+        const warn = jest.spyOn(console, 'warn').mockImplementation();
         render(
             <MockSecuredFinanceProvider>
                 <Default />
@@ -29,6 +31,7 @@ describe('RecentTradesTable component', () => {
         expect(
             screen.getByRole('alertdialog', { name: 'Loading' })
         ).toBeInTheDocument();
+        warn.mockRestore();
     });
 
     it('should not display the 100 trades notice if there are no entries', () => {
