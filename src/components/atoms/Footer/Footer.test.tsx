@@ -60,6 +60,23 @@ describe('Footer component', () => {
             expect(screen.queryByText('Online')).not.toBeInTheDocument();
         });
 
+        it('should show a global pause before chain maintenance', async () => {
+            mockRuntimeConfig({
+                pauseAlert: { message: 'Paused' },
+                maintenanceChainIds: [11155111],
+            });
+            render(<Default />, {
+                preloadedState: {
+                    blockchain: { chainId: 11155111, chainError: false },
+                },
+            });
+            expect(
+                await screen.findByText('Temporarily Paused')
+            ).toBeInTheDocument();
+            expect(screen.queryByText('Maintenance')).not.toBeInTheDocument();
+            expect(screen.queryByText('Online')).not.toBeInTheDocument();
+        });
+
         it('should render the maintenance status on a chain under maintenance', async () => {
             mockRuntimeConfig({ maintenanceChainIds: [11155111] });
             render(<Default />, {
