@@ -26,7 +26,7 @@ describe('Recent Trades request status', () => {
         });
         rerender(<Default />);
         expect(screen.getByRole('alert')).toHaveTextContent(
-            'Recent trades unavailable. Please try again.'
+            'Recent trades are currently unavailable.'
         );
         expect(
             screen.queryByText('No transactions found')

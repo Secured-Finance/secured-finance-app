@@ -33,7 +33,8 @@ export const RecentTradesTable = ({
     maturity,
 }: RecentTradesTableProps) => {
     const [showSide, setShowSide] = useState<OrderSide | null>(null);
-    const chainId = useSF()?.config.chain.id;
+    const securedFinance = useSF();
+    const chainId = securedFinance?.config.chain.id;
 
     return (
         <div>
@@ -176,7 +177,7 @@ const MarketTrades = ({
                 emptyContent={
                     error ? (
                         <span role='alert' className='text-xs text-neutral-300'>
-                            Recent trades unavailable. Please try again.
+                            Recent trades are currently unavailable.
                         </span>
                     ) : (
                         <span className='text-xs text-neutral-300'>
