@@ -173,6 +173,53 @@ describe('useGraphClientHook', () => {
         expect(result.current.data).toEqual(mainnetData);
     });
 
+    it('does not show the old result when switching back to a chain before it reloads', () => {
+        useQueryWithSharedRefetch();
+        const sepoliaData = { dailyVolumes: [{ id: 'sepolia' }] };
+        const { result, store } = renderHook(
+            () => useGraphClientHook({}, queries.DailyVolumesDocument),
+            storeWithChain(SEPOLIA)
+        );
+        completeLastQuery(sepoliaData);
+        expect(result.current.data).toEqual(sepoliaData);
+
+        act(() => {
+            store.dispatch(updateChainId(MAINNET));
+        });
+        act(() => {
+            store.dispatch(updateChainId(SEPOLIA));
+        });
+        expect(result.current.data).toBeUndefined();
+        expect(result.current.loading).toBe(true);
+
+        const freshData = { dailyVolumes: [{ id: 'fresh-sepolia' }] };
+        completeLastQuery(freshData);
+        expect(result.current.data).toEqual(freshData);
+    });
+
+    it('ignores a late response for a chain that is no longer selected', () => {
+        useQueryWithSharedRefetch();
+        const mainnetData = { dailyVolumes: [{ id: 'mainnet' }] };
+        const { result, store } = renderHook(
+            () => useGraphClientHook({}, queries.DailyVolumesDocument),
+            storeWithChain(SEPOLIA)
+        );
+        const lateSepoliaCompletion =
+            mockUseQuery.mock.calls.at(-1)?.[1].onCompleted;
+
+        act(() => {
+            store.dispatch(updateChainId(MAINNET));
+        });
+        completeLastQuery(mainnetData);
+        expect(result.current.data).toEqual(mainnetData);
+
+        act(() => {
+            lateSepoliaCompletion({ dailyVolumes: [{ id: 'late-sepolia' }] });
+        });
+        expect(result.current.data).toEqual(mainnetData);
+        expect(result.current.loading).toBe(false);
+    });
+
     it('should skip the query on an unknown chain', () => {
         renderHook(
             () => useGraphClientHook({}, queries.DailyVolumesDocument),

@@ -1,5 +1,5 @@
 import { GraphApolloClient, useQuery } from '@secured-finance/sf-graph-client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useIsSubgraphSupported } from 'src/hooks/useIsSubgraphSupported';
 import { RootState } from 'src/store/types';
@@ -59,6 +59,10 @@ export function useGraphClientHook<T, TVariables, K extends keyof T>(
     const chainId = useSelector((state: RootState) => state.blockchain.chainId);
     const isSubgraphSupported = useIsSubgraphSupported(chainId);
 
+    // Lets a late response for a previous chain be recognised and dropped.
+    const chainIdRef = useRef(chainId);
+    chainIdRef.current = chainId;
+
     // The result is stored with the chain it was fetched for, so a result
     // from a previous chain is never returned after a network switch.
     const [stored, setStored] = useState<{
@@ -84,6 +88,7 @@ export function useGraphClientHook<T, TVariables, K extends keyof T>(
             pollInterval: undefined,
             skip: shouldSkip,
             onCompleted: data => {
+                if (chainIdRef.current !== chainId) return;
                 setStored({
                     chainId,
                     result: {
@@ -96,6 +101,7 @@ export function useGraphClientHook<T, TVariables, K extends keyof T>(
                 });
             },
             onError: error => {
+                if (chainIdRef.current !== chainId) return;
                 setStored({
                     chainId,
                     result: {
@@ -128,6 +134,16 @@ export function useGraphClientHook<T, TVariables, K extends keyof T>(
             );
         }
     }, [shouldSkip]);
+
+    // Drop the result of a chain we left, so switching back to it doesn't
+    // show the old row before the fresh response arrives.
+    useEffect(() => {
+        setStored(prev =>
+            prev.chainId === chainId || prev.result === INITIAL_RESULT
+                ? prev
+                : { chainId: undefined, result: INITIAL_RESULT }
+        );
+    }, [chainId]);
 
     if (shouldSkip) {
         return IDLE_RESULT;
