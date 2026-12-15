@@ -220,6 +220,39 @@ describe('useGraphClientHook', () => {
         expect(result.current.loading).toBe(false);
     });
 
+    it('ignores a late response from before leaving and returning to a chain', () => {
+        useQueryWithSharedRefetch();
+        const freshData = { dailyVolumes: [{ id: 'fresh-sepolia' }] };
+        const { result, store } = renderHook(
+            () => useGraphClientHook({}, queries.DailyVolumesDocument),
+            storeWithChain(SEPOLIA)
+        );
+        const originalSepolia = mockUseQuery.mock.calls.at(-1)?.[1];
+
+        act(() => {
+            store.dispatch(updateChainId(MAINNET));
+        });
+        act(() => {
+            store.dispatch(updateChainId(SEPOLIA));
+        });
+        completeLastQuery(freshData);
+        expect(result.current.data).toEqual(freshData);
+
+        act(() => {
+            originalSepolia.onCompleted({
+                dailyVolumes: [{ id: 'old-sepolia' }],
+            });
+        });
+        expect(result.current.data).toEqual(freshData);
+        expect(result.current.error).toBeUndefined();
+
+        act(() => {
+            originalSepolia.onError(new Error('old sepolia failed'));
+        });
+        expect(result.current.data).toEqual(freshData);
+        expect(result.current.error).toBeUndefined();
+    });
+
     it('should skip the query on an unknown chain', () => {
         renderHook(
             () => useGraphClientHook({}, queries.DailyVolumesDocument),

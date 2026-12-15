@@ -59,10 +59,6 @@ export function useGraphClientHook<T, TVariables, K extends keyof T>(
     const chainId = useSelector((state: RootState) => state.blockchain.chainId);
     const isSubgraphSupported = useIsSubgraphSupported(chainId);
 
-    // Lets a late response for a previous chain be recognised and dropped.
-    const chainIdRef = useRef(chainId);
-    chainIdRef.current = chainId;
-
     // The result is stored with the chain it was fetched for, so a result
     // from a previous chain is never returned after a network switch.
     const [stored, setStored] = useState<{
@@ -74,6 +70,22 @@ export function useGraphClientHook<T, TVariables, K extends keyof T>(
     }>({ chainId: undefined, result: INITIAL_RESULT });
 
     const shouldSkip = skip || !isSubgraphSupported;
+
+    // Each chain switch or skip toggle starts a new request epoch, so a late
+    // response from an earlier epoch is dropped even if it is for the chain
+    // we are on again (e.g. Sepolia -> Mainnet -> Sepolia).
+    const epochRef = useRef({ chainId, shouldSkip, epoch: 0 });
+    if (
+        epochRef.current.chainId !== chainId ||
+        epochRef.current.shouldSkip !== shouldSkip
+    ) {
+        epochRef.current = {
+            chainId,
+            shouldSkip,
+            epoch: epochRef.current.epoch + 1,
+        };
+    }
+    const requestEpoch = epochRef.current.epoch;
 
     const { refetch, networkStatus, loading } = useQuery<T, TVariables>(
         queryDocument,
@@ -88,7 +100,7 @@ export function useGraphClientHook<T, TVariables, K extends keyof T>(
             pollInterval: undefined,
             skip: shouldSkip,
             onCompleted: data => {
-                if (chainIdRef.current !== chainId) return;
+                if (epochRef.current.epoch !== requestEpoch) return;
                 setStored({
                     chainId,
                     result: {
@@ -101,7 +113,7 @@ export function useGraphClientHook<T, TVariables, K extends keyof T>(
                 });
             },
             onError: error => {
-                if (chainIdRef.current !== chainId) return;
+                if (epochRef.current.epoch !== requestEpoch) return;
                 setStored({
                     chainId,
                     result: {
