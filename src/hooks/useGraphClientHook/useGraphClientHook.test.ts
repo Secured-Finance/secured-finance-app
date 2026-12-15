@@ -7,6 +7,9 @@ import { useGraphClientHook } from './useGraphClientHook';
 
 jest.mock('@secured-finance/sf-graph-client', () => ({
     ...jest.requireActual('@secured-finance/sf-graph-client'),
+    // Pin which networks have a subgraph so the tests don't depend on the SDK.
+    isGraphSupportedNetwork: (network: string) =>
+        ['mainnet', 'sepolia'].includes(network),
     useQuery: jest.fn(() => ({
         refetch: jest.fn(),
         networkStatus: 7,

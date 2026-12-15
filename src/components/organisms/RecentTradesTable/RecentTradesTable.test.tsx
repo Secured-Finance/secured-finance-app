@@ -1,4 +1,5 @@
 import { composeStories } from '@storybook/react';
+import { MockSecuredFinanceProvider } from 'src/stories/mocks/MockSecuredFinanceProvider';
 import { fireEvent, render, screen } from 'src/test-utils.js';
 import * as stories from './RecentTradesTable.stories';
 
@@ -18,9 +19,13 @@ describe('RecentTradesTable component', () => {
     });
 
     it('should display the spinner when loading', () => {
-        render(<Default />, {
-            apolloMocks: Default.parameters?.apolloClient.mocks,
-        });
+        // The query is skipped without a client, so provide one on a chain with a subgraph.
+        render(
+            <MockSecuredFinanceProvider>
+                <Default />
+            </MockSecuredFinanceProvider>,
+            { apolloMocks: Default.parameters?.apolloClient.mocks }
+        );
         expect(
             screen.getByRole('alertdialog', { name: 'Loading' })
         ).toBeInTheDocument();
