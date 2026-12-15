@@ -6,7 +6,7 @@ import { CurrencySymbol } from 'src/utils';
 import { RecentTradesTable } from './RecentTradesTable';
 
 jest.mock('src/hooks/useSecuredFinance', () => () => ({
-    config: { chain: { id: 1 } },
+    config: { chain: { id: 11155111 } },
 }));
 
 const { request, result } = mockRecentTradesTable[0];

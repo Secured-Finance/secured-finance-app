@@ -17,7 +17,7 @@ import {
     multiLineChartOptions,
 } from 'src/components/molecules/MultiLineChart';
 import TimeScaleSelector from 'src/components/molecules/TimeScaleSelector/TimeScaleSelector';
-import { useIsGlobalItayose } from 'src/hooks';
+import { useIsGlobalItayose, useIsSubgraphSupported } from 'src/hooks';
 import {
     selectLandingOrderForm,
     setMaturity,
@@ -66,6 +66,7 @@ export const MultiLineChartTab = ({
     const currentChainId = useSelector(
         (state: RootState) => state.blockchain.chainId
     );
+    const isSubgraphSupported = useIsSubgraphSupported(currentChainId);
 
     useEffect(() => {
         setSelectedTimeScales([{ label: 'Current Yield', value: '0' }]);
@@ -78,6 +79,9 @@ export const MultiLineChartTab = ({
     }, [currency, currentChainId]);
 
     const disabledIntervals = useMemo(() => {
+        if (!isSubgraphSupported) {
+            return new Set<string>(Object.values(HistoricalYieldIntervals));
+        }
         if (!fetchedRates) return new Set<string>();
         const disabled = new Set<string>();
 
@@ -86,7 +90,7 @@ export const MultiLineChartTab = ({
             if (allZero) disabled.add(interval);
         });
         return disabled;
-    }, [fetchedRates]);
+    }, [fetchedRates, isSubgraphSupported]);
 
     useEffect(() => {
         if (fetchedRates) {

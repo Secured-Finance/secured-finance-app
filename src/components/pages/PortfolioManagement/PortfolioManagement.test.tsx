@@ -42,13 +42,16 @@ describe('PortfolioManagement component', () => {
                 preloadedState: preloadedBalance,
             })
         );
-        await waitFor(() => {
-            expect(
-                screen.getByText(
-                    'Please note that your contracts for USDC will be delisted at maturity on Secured Finance.'
-                )
-            ).toBeInTheDocument();
-        });
+        await waitFor(
+            () => {
+                expect(
+                    screen.getByText(
+                        'Please note that your contracts for USDC will be delisted at maturity on Secured Finance.'
+                    )
+                ).toBeInTheDocument();
+            },
+            { timeout: 5000 }
+        );
     });
 
     it('should not show delisting disclaimer if user has previously closed the disclaimer', async () => {

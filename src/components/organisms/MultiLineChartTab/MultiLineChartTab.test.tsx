@@ -1,5 +1,6 @@
 import { composeStories } from '@storybook/react';
 import userEvent from '@testing-library/user-event';
+import { initialStore } from 'src/stories/mocks/mockStore';
 import { render, screen, waitFor } from 'src/test-utils.js';
 import * as stories from './MultiLineChartTab.stories';
 
@@ -61,6 +62,37 @@ describe('MultiLineChartTab Component', () => {
 
         jest.restoreAllMocks();
     });
+
+    describe('time scale selector', () => {
+        const renderOnChain = (chainId: number) =>
+            render(<Default />, {
+                preloadedState: {
+                    ...initialStore,
+                    blockchain: { ...initialStore.blockchain, chainId },
+                },
+            });
+
+        const historicalCheckboxes = async () => {
+            await userEvent.click(screen.getByText('Timescales'));
+            return screen.getAllByRole('checkbox');
+        };
+
+        it('disables every historical interval on a chain without a subgraph', async () => {
+            renderOnChain(314159); // Filecoin Calibration
+            const checkboxes = await historicalCheckboxes();
+            expect(checkboxes.length).toBeGreaterThan(0);
+            checkboxes.forEach(checkbox => expect(checkbox).toBeDisabled());
+        });
+
+        it('keeps intervals with data enabled on a chain with a subgraph', async () => {
+            renderOnChain(11155111); // Sepolia
+            const checkboxes = await historicalCheckboxes();
+            expect(
+                checkboxes.some(checkbox => !checkbox.hasAttribute('disabled'))
+            ).toBe(true);
+        });
+    });
+
     afterAll(() => {
         global.URL.createObjectURL = jest.fn();
     });

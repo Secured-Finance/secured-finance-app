@@ -82,6 +82,14 @@ export const crossHairPlugin = {
             const y = activePoint.element.y;
             const topY = chart.scales.y.top;
             const bottomY = chart.scales.y.bottom;
+
+            // While the chart re-lays out after a data/options change (e.g. a
+            // chain switch), the active point or y-scale can briefly be NaN.
+            // createLinearGradient throws on non-finite values, so skip the frame.
+            if (![x, y, topY, bottomY].every(Number.isFinite)) {
+                return;
+            }
+
             ctx.save();
             ctx.beginPath();
             ctx.moveTo(x, y);
