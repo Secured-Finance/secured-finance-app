@@ -15,16 +15,26 @@ describe('OrderHistoryTable Component', () => {
         );
     });
 
-    it.skip('should open etherscan link', () => {
-        window.open = jest.fn();
-        render(<Default />);
-        const rows = screen.getAllByTestId('order-history-table-row');
-        const etherscanButton = within(rows[0]).getByRole('button');
-        fireEvent.click(etherscanButton);
-        expect(window.open).toHaveBeenCalledWith(
-            'https://sepolia.etherscan.io/tx/0x6861736800000000000000000000000000000000000000000000000000000000',
-            '_blank'
-        );
+    it('should open the first order on Sepolia Etherscan', () => {
+        const open = jest.spyOn(window, 'open').mockReturnValue(null);
+        try {
+            render(<Default />);
+            const [row] = screen.getAllByTestId('order-history-table-row');
+            // The explorer action is an inline icon in the Order Time cell.
+            const cells = within(row).getAllByRole('cell');
+            const explorer = cells[cells.length - 1].querySelector('svg');
+            if (!explorer) {
+                throw new Error('Missing explorer icon in Order Time');
+            }
+            fireEvent.click(explorer);
+            expect(open).toHaveBeenCalledTimes(1);
+            expect(open).toHaveBeenCalledWith(
+                'https://sepolia.etherscan.io/tx/0x6861736800000000000000000000000000000000000000000000000000000000',
+                '_blank'
+            );
+        } finally {
+            open.mockRestore();
+        }
     });
 
     it('should load more data when scrolled if pagination is available', async () => {

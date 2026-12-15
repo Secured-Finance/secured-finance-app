@@ -1,4 +1,5 @@
 import { composeStories } from '@storybook/react';
+import { account } from 'src/stories/mocks/mockWallet';
 import { mockUseSF } from 'src/stories/mocks/useSFMock';
 import { fireEvent, render, screen, waitFor } from 'src/test-utils.js';
 import * as stories from './CurrencyMaturityDropdown.stories';
@@ -85,24 +86,45 @@ describe('CurrencyMaturityDropdown', () => {
         ).toBeInTheDocument();
     });
 
-    it.skip('should toggle favourite button when clicked', async () => {
-        render(<Default />, {
+    it('should add the selected market to favorites', async () => {
+        const toggle = jest.fn();
+        render(<Default handleFavouriteToggle={toggle} savedMarkets={[]} />, {
             apolloMocks: Default.parameters?.apolloClient.mocks,
         });
-
         openDropdown();
 
-        await waitFor(() => {
-            const favouriteBtn = screen.getByLabelText(
-                'Add WBTC-DEC2022 to favorites'
-            );
-            expect(favouriteBtn).toBeInTheDocument();
-            fireEvent.click(favouriteBtn);
-        });
+        fireEvent.click(
+            await screen.findByLabelText('Add WBTC-DEC2022 to favorites')
+        );
+        expect(toggle).toHaveBeenCalledTimes(1);
+        expect(toggle).toHaveBeenCalledWith('WBTC-DEC2022');
+    });
 
-        expect(
-            screen.getByLabelText('Remove WBTC-DEC2022 from favorites')
-        ).toBeInTheDocument();
+    it('should remove a saved market from favorites', async () => {
+        const toggle = jest.fn();
+        const savedMarkets = [
+            {
+                market: 'WBTC-DEC2022',
+                address: account.address,
+                chainId: mockSecuredFinance.config.chain.id,
+            },
+        ];
+        render(
+            <Default
+                handleFavouriteToggle={toggle}
+                savedMarkets={savedMarkets}
+            />,
+            {
+                apolloMocks: Default.parameters?.apolloClient.mocks,
+            }
+        );
+        openDropdown();
+
+        fireEvent.click(
+            await screen.findByLabelText('Remove WBTC-DEC2022 from favorites')
+        );
+        expect(toggle).toHaveBeenCalledTimes(1);
+        expect(toggle).toHaveBeenCalledWith('WBTC-DEC2022');
     });
 
     it.skip('should sort the markets by APR', async () => {
