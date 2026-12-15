@@ -17,6 +17,23 @@
  */
 // eslint-disable-next-line no-unused-vars
 module.exports = (on, config) => {
+    // Persist only counts. The CI step also fails if Cypress never emitted results.
+    if (process.env.SF_RUN_SUMMARY) {
+        on('after:run', results => {
+            const { totalPassed, totalFailed, totalPending, totalSkipped } =
+                results;
+            require('fs').writeFileSync(
+                process.env.SF_RUN_SUMMARY,
+                JSON.stringify({
+                    totalPassed,
+                    totalFailed,
+                    totalPending,
+                    totalSkipped,
+                })
+            );
+        });
+    }
+
     on('before:browser:launch', (browser = {}, launchOptions) => {
         console.log(launchOptions.args); // print all current args
 
