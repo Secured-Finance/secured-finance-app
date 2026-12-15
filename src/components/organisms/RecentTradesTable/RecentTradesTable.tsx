@@ -33,7 +33,8 @@ export const RecentTradesTable = ({
     maturity,
 }: RecentTradesTableProps) => {
     const [showSide, setShowSide] = useState<OrderSide | null>(null);
-    const chainId = useSF()?.config.chain.id;
+    const securedFinance = useSF();
+    const chainId = securedFinance?.config.chain.id;
 
     return (
         <div>
@@ -86,7 +87,11 @@ const MarketTrades = ({
     const { blockExplorerUrl } = useBlockExplorerUrl();
     const isSubgraphSupported = useIsSubgraphSupported(chainId);
 
-    const { data: transactionHistory, loading } = useGraphClientHook(
+    const {
+        data: transactionHistory,
+        loading,
+        error,
+    } = useGraphClientHook(
         {
             currency: toBytes32(currency),
             maturity,
@@ -170,9 +175,15 @@ const MarketTrades = ({
                 loadingContent={<Spinner />}
                 isLoading={loading}
                 emptyContent={
-                    <span className='text-xs text-neutral-300'>
-                        No transactions found
-                    </span>
+                    error ? (
+                        <span role='alert' className='text-xs text-neutral-300'>
+                            Recent trades are currently unavailable.
+                        </span>
+                    ) : (
+                        <span className='text-xs text-neutral-300'>
+                            No transactions found
+                        </span>
+                    )
                 }
             >
                 {(item: TradeMetadata) => {
