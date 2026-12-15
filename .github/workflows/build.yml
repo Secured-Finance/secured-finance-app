@@ -102,7 +102,9 @@ jobs:
 
       - name: Run Tests
         if: inputs.environment_name == 'development' || inputs.environment_name == 'ci-build'
-        run: npm run test:cov
+        run: |
+          npm run test:cov -- --json --outputFile="$RUNNER_TEMP/jest-results.json"
+          node scripts/check-test-results.js jest "$RUNNER_TEMP/jest-results.json"
 
       - name: Upload Code Coverage
         if: inputs.environment_name == 'development' || inputs.environment_name == 'ci-build'

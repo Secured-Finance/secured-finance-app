@@ -69,7 +69,7 @@ describe('CurrencyMaturityDropdown', () => {
         });
     });
 
-    it('should render relevant message when no products are found', () => {
+    it('should render relevant message when no products are found', async () => {
         render(<Default />, {
             apolloMocks: Default.parameters?.apolloClient.mocks,
         });
@@ -81,7 +81,9 @@ describe('CurrencyMaturityDropdown', () => {
         fireEvent.change(searchInput, { target: { value: 'Something' } });
         expect(searchInput.getAttribute('value')).toBe('Something');
 
-        expect(screen.getByText('No products found')).toBeInTheDocument();
+        expect(
+            await screen.findByText('No products found')
+        ).toBeInTheDocument();
     });
 
     it('should add the selected market to favorites', async () => {
