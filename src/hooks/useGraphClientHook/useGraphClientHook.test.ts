@@ -1,8 +1,8 @@
 import { useQuery } from '@secured-finance/sf-graph-client';
 import queries from '@secured-finance/sf-graph-client/dist/graphclients';
+import { updateChainId, updateLatestBlock } from 'src/store/blockchain';
 import { initialStore } from 'src/stories/mocks/mockStore';
-import { act } from '@testing-library/react';
-import { renderHook } from 'src/test-utils';
+import { act, renderHook } from 'src/test-utils';
 import { useGraphClientHook } from './useGraphClientHook';
 
 jest.mock('@secured-finance/sf-graph-client', () => ({
@@ -16,6 +16,7 @@ jest.mock('@secured-finance/sf-graph-client', () => ({
 
 const mockUseQuery = useQuery as jest.Mock;
 
+const MAINNET = 1; // has a subgraph
 const SEPOLIA = 11155111; // has a subgraph
 const FILECOIN_CALIBRATION = 314159; // no subgraph
 
@@ -28,10 +29,50 @@ const storeWithChain = (chainId: number) => ({
 
 const lastSkip = () => mockUseQuery.mock.calls.at(-1)?.[1].skip;
 
+const completeLastQuery = (data: unknown) =>
+    act(() => {
+        mockUseQuery.mock.calls.at(-1)?.[1].onCompleted(data);
+    });
+
 describe('useGraphClientHook', () => {
+    const defaultImplementation = mockUseQuery.getMockImplementation();
+    const refetch = jest.fn();
+
     beforeEach(() => {
         mockUseQuery.mockClear();
+        refetch.mockClear();
     });
+
+    afterEach(() => {
+        mockUseQuery.mockImplementation(defaultImplementation);
+    });
+
+    const useQueryWithSharedRefetch = () =>
+        mockUseQuery.mockImplementation(() => ({
+            refetch,
+            networkStatus: 7,
+            loading: false,
+        }));
+
+    const renderRealTimeHook = (initialSkip: boolean) => {
+        let skip = initialSkip;
+        const rendered = renderHook(
+            () =>
+                useGraphClientHook(
+                    {},
+                    queries.DailyVolumesDocument,
+                    'dailyVolumes',
+                    skip,
+                    true
+                ),
+            storeWithChain(SEPOLIA)
+        );
+        const setSkip = (value: boolean) => {
+            skip = value;
+            rendered.rerender();
+        };
+        return { ...rendered, setSkip };
+    };
 
     it('should run the query on a chain with a subgraph', () => {
         renderHook(
@@ -51,40 +92,82 @@ describe('useGraphClientHook', () => {
         expect(lastSkip()).toBe(true);
     });
 
-    it('returns idle state and stops real-time refetches while skipped', () => {
-        const refetch = jest.fn();
-        const previous = mockUseQuery.getMockImplementation();
-        mockUseQuery.mockImplementation(() => ({
-            refetch,
-            networkStatus: 7,
-            loading: false,
-        }));
-        let skip = false;
-        const { result, rerender } = renderHook(
-            () =>
-                useGraphClientHook(
-                    {},
-                    queries.DailyVolumesDocument,
-                    'dailyVolumes',
-                    skip,
-                    true
-                ),
-            storeWithChain(SEPOLIA)
-        );
-        act(() => {
-            mockUseQuery.mock.calls.at(-1)?.[1].onCompleted({
-                dailyVolumes: [{ id: 'previous-chain' }],
-            });
-        });
+    it('returns a stable idle result while skipped', () => {
+        useQueryWithSharedRefetch();
+        const { result, setSkip } = renderRealTimeHook(false);
+        completeLastQuery({ dailyVolumes: [{ id: 'previous-chain' }] });
         expect(result.current.data).toEqual([{ id: 'previous-chain' }]);
+
+        setSkip(true);
+        const idle = result.current;
+        expect(idle.loading).toBe(false);
+        expect(idle.data).toBeUndefined();
+        expect(idle.refetch).toBeUndefined();
+
+        setSkip(true);
+        expect(result.current).toBe(idle);
+    });
+
+    it('refetches on new blocks only while the query is active', () => {
+        useQueryWithSharedRefetch();
+        const { store, setSkip } = renderRealTimeHook(false);
+
         refetch.mockClear();
-        skip = true;
-        rerender();
-        expect(result.current.loading).toBe(false);
-        expect(result.current.data).toBeUndefined();
-        expect(result.current.refetch).toBeUndefined();
-        if (previous) mockUseQuery.mockImplementation(previous);
+        act(() => {
+            store.dispatch(updateLatestBlock(1));
+        });
+        expect(refetch).toHaveBeenCalledTimes(1);
+
+        setSkip(true);
+        refetch.mockClear();
+        act(() => {
+            store.dispatch(updateLatestBlock(2));
+        });
         expect(refetch).not.toHaveBeenCalled();
+    });
+
+    it('does not resurface pre-skip data when the query resumes', () => {
+        useQueryWithSharedRefetch();
+        const { result, setSkip } = renderRealTimeHook(false);
+        completeLastQuery({ dailyVolumes: [{ id: 'previous-chain' }] });
+
+        setSkip(true);
+        setSkip(false);
+        expect(result.current.data).toBeUndefined();
+        expect(result.current.loading).toBe(true);
+
+        completeLastQuery({ dailyVolumes: [{ id: 'fresh' }] });
+        expect(result.current.data).toEqual([{ id: 'fresh' }]);
+    });
+
+    it('never returns the previous chain data after switching between supported chains', () => {
+        useQueryWithSharedRefetch();
+        const sepoliaData = { dailyVolumes: [{ id: 'sepolia' }] };
+        const mainnetData = { dailyVolumes: [{ id: 'mainnet' }] };
+        const renders: Array<{ data: unknown }> = [];
+        const { result, store } = renderHook(() => {
+            const value = useGraphClientHook({}, queries.DailyVolumesDocument);
+            renders.push(value);
+            return value;
+        }, storeWithChain(SEPOLIA));
+        completeLastQuery(sepoliaData);
+        expect(result.current.data).toEqual(sepoliaData);
+
+        const rendersBeforeSwitch = renders.length;
+        act(() => {
+            store.dispatch(updateChainId(MAINNET));
+        });
+
+        expect(lastSkip()).toBe(false);
+        expect(result.current.data).toBeUndefined();
+        expect(result.current.loading).toBe(true);
+        // Not even a single render after the switch shows Sepolia data.
+        expect(
+            renders.slice(rendersBeforeSwitch).map(r => r.data)
+        ).not.toContainEqual(sepoliaData);
+
+        completeLastQuery(mainnetData);
+        expect(result.current.data).toEqual(mainnetData);
     });
 
     it('should skip the query on an unknown chain', () => {

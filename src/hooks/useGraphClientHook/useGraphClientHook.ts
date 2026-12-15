@@ -20,6 +20,18 @@ type QueryResultType<T, K extends keyof T> = Omit<
     error: QueryResult<T>['error'] | undefined;
 };
 
+const INITIAL_RESULT = {
+    data: undefined,
+    error: undefined,
+    refetch: undefined,
+    networkStatus: undefined,
+    loading: true,
+} as const;
+
+// Stable reference so consumers memoizing on the result don't recompute
+// on every render while the query is skipped.
+const IDLE_RESULT = { ...INITIAL_RESULT, loading: false } as const;
+
 export function useGraphClientHook<T, TVariables>(
     variables: TVariables,
     queryDocument: Parameters<typeof useQuery<T>>[0]
@@ -41,24 +53,21 @@ export function useGraphClientHook<T, TVariables, K extends keyof T>(
     realTime = false,
     client?: GraphApolloClient
 ) {
-    const [result, setResult] = useState<
-        Omit<QueryResult<T>, 'data' | 'error'> & {
-            data: QueryResultType<T, K>['data'] | QueryResult<T>['data'];
-            error: QueryResult<T>['error'] | QueryResult<T>['data'];
-        }
-    >({
-        data: undefined,
-        error: undefined,
-        refetch: undefined,
-        networkStatus: undefined,
-        loading: true,
-    });
-
     const block = useSelector(
         (state: RootState) => state.blockchain.latestBlock
     );
     const chainId = useSelector((state: RootState) => state.blockchain.chainId);
     const isSubgraphSupported = useIsSubgraphSupported(chainId);
+
+    // The result is stored with the chain it was fetched for, so a result
+    // from a previous chain is never returned after a network switch.
+    const [stored, setStored] = useState<{
+        chainId: number | undefined;
+        result: Omit<QueryResult<T>, 'data' | 'error'> & {
+            data: QueryResultType<T, K>['data'] | QueryResult<T>['data'];
+            error: QueryResult<T>['error'] | QueryResult<T>['data'];
+        };
+    }>({ chainId: undefined, result: INITIAL_RESULT });
 
     const shouldSkip = skip || !isSubgraphSupported;
 
@@ -75,21 +84,27 @@ export function useGraphClientHook<T, TVariables, K extends keyof T>(
             pollInterval: undefined,
             skip: shouldSkip,
             onCompleted: data => {
-                setResult({
-                    data: entity ? data?.[entity] : data,
-                    error: undefined,
-                    refetch,
-                    networkStatus,
-                    loading,
+                setStored({
+                    chainId,
+                    result: {
+                        data: entity ? data?.[entity] : data,
+                        error: undefined,
+                        refetch,
+                        networkStatus,
+                        loading,
+                    },
                 });
             },
             onError: error => {
-                setResult({
-                    data: undefined,
-                    error,
-                    refetch,
-                    networkStatus,
-                    loading,
+                setStored({
+                    chainId,
+                    result: {
+                        data: undefined,
+                        error,
+                        refetch,
+                        networkStatus,
+                        loading,
+                    },
                 });
                 console.error(error);
             },
@@ -102,15 +117,25 @@ export function useGraphClientHook<T, TVariables, K extends keyof T>(
         }
     }, [block, refetch, realTime, shouldSkip]);
 
+    // Drop any result fetched before the skip so it isn't shown again once
+    // the query resumes on the same chain (e.g. a caller toggling `skip`).
+    useEffect(() => {
+        if (shouldSkip) {
+            setStored(prev =>
+                prev.result === INITIAL_RESULT
+                    ? prev
+                    : { chainId: undefined, result: INITIAL_RESULT }
+            );
+        }
+    }, [shouldSkip]);
+
     if (shouldSkip) {
-        return {
-            data: undefined,
-            error: undefined,
-            refetch: undefined,
-            networkStatus: undefined,
-            loading: false,
-        };
+        return IDLE_RESULT;
     }
 
-    return result;
+    if (stored.chainId !== chainId) {
+        return INITIAL_RESULT;
+    }
+
+    return stored.result;
 }
