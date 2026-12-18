@@ -6,6 +6,7 @@ import { initialStore } from 'src/stories/mocks/mockStore';
 import { mockUseSF } from 'src/stories/mocks/useSFMock';
 import { fireEvent, render, screen, waitFor } from 'src/test-utils.js';
 import { CurrencySymbol } from 'src/utils';
+import timemachine from 'timemachine';
 import * as stories from './Itayose.stories';
 
 const { Default } = composeStories(stories);
@@ -92,6 +93,20 @@ describe('Itayose Component', () => {
     });
 
     describe('Dynamic orderbook depth', () => {
+        let previousDate: string;
+
+        beforeAll(() => {
+            // WBTC-DEC2024 accepts pre-orders from May 25 to June 1 in the fixture.
+            previousDate = new Date().toISOString();
+            timemachine.reset();
+            timemachine.config({ dateString: '2023-05-29T12:00:00.000Z' });
+        });
+
+        afterAll(() => {
+            timemachine.reset();
+            timemachine.config({ dateString: previousDate });
+        });
+
         const clearDepthCalls = () => {
             mockSecuredFinance.getBorrowOrderBook.mockClear();
             mockSecuredFinance.getLendOrderBook.mockClear();
@@ -126,6 +141,9 @@ describe('Itayose Component', () => {
                     },
                 },
             });
+            expect(
+                await screen.findByRole('button', { name: 'WBTC-DEC2024' })
+            ).toBeInTheDocument();
             await expectDepth(15);
             expect(await screen.findAllByTestId('buyOrders-row')).toHaveLength(
                 6
