@@ -1,7 +1,12 @@
 import { composeStories } from '@storybook/react';
+import {
+    dec22Fixture,
+    jun23Fixture,
+    mar23Fixture,
+} from 'src/stories/mocks/fixtures';
 import { account } from 'src/stories/mocks/mockWallet';
 import { mockUseSF } from 'src/stories/mocks/useSFMock';
-import { fireEvent, render, screen, waitFor } from 'src/test-utils.js';
+import { fireEvent, render, screen, waitFor, within } from 'src/test-utils.js';
 import * as stories from './CurrencyMaturityDropdown.stories';
 
 const mockSecuredFinance = mockUseSF();
@@ -127,70 +132,62 @@ describe('CurrencyMaturityDropdown', () => {
         expect(toggle).toHaveBeenCalledWith('WBTC-DEC2022');
     });
 
-    it.skip('should sort the markets by APR', async () => {
+    const markets = () =>
+        within(screen.getByRole('grid')).getAllByRole('heading', { level: 3 });
+
+    it('sorts the displayed markets in both directions by APR', async () => {
         render(<Default />, {
             apolloMocks: Default.parameters?.apolloClient.mocks,
         });
-
         openDropdown();
+        await screen.findByText('WBTC-SEP2024');
+        expect(markets()[0]).toHaveTextContent('WBTC-DEC2022');
 
-        const sortByAPR = screen.getByRole('columnheader', { name: 'APR' });
-        expect(sortByAPR).toBeInTheDocument();
+        const apr = screen.getByRole('columnheader', { name: 'APR' });
+        fireEvent.click(apr);
+        expect(apr).toHaveAttribute('aria-sort', 'ascending');
+        expect(markets()[0]).toHaveTextContent('WBTC-DEC2022');
 
-        await waitFor(() => {
-            expect(
-                screen.getByRole('heading', { name: 'WBTC-DEC2022' })
-            ).toBeInTheDocument();
-        });
+        fireEvent.click(apr);
+        expect(apr).toHaveAttribute('aria-sort', 'descending');
+        const descending = markets();
+        expect(descending[0]).toHaveTextContent('WBTC-SEP2024');
+        expect(descending[1]).toHaveTextContent('ETH-SEP2024');
 
-        const table = await screen.findByRole('grid');
-        const tbody = table.querySelector('tbody');
-
-        const getTopRow = () => tbody?.querySelectorAll('tr')[0];
-
-        expect(getTopRow()).toHaveTextContent('WBTC-DEC2022');
-
-        fireEvent.click(sortByAPR);
-
-        await waitFor(
-            () => {
-                expect(getTopRow()).toHaveTextContent('WBTC-SEP2024');
-            },
-            { timeout: 500 }
-        );
+        fireEvent.click(apr);
+        expect(markets()[0]).toHaveTextContent('WBTC-DEC2022');
     }, 8000);
 
-    it.skip('should sort the markets by volume', async () => {
-        render(<Default />, {
+    it('sorts markets by volume even when compact labels use different units', async () => {
+        // The SDK fixture quotes WBTC at $50,000. March has $3,942,000 in volume.
+        const volumePerMarket = {
+            [`WBTC-${dec22Fixture}`]: 1,
+            [`WBTC-${mar23Fixture}`]: 78.84,
+            [`WBTC-${jun23Fixture}`]: 9,
+        };
+        render(<Default volumePerMarket={volumePerMarket} />, {
             apolloMocks: Default.parameters?.apolloClient.mocks,
         });
-
         openDropdown();
 
-        const sortByVol = screen.getByRole('columnheader', { name: 'Volume' });
-        expect(sortByVol).toBeInTheDocument();
+        const largest = await screen.findByText('$3.94M');
+        expect(largest.closest('tr')).toHaveTextContent('WBTC-MAR2023');
+        expect(markets()[0]).toHaveTextContent('WBTC-DEC2022');
 
-        await waitFor(() => {
-            expect(
-                screen.getByRole('heading', { name: 'WBTC-DEC2022' })
-            ).toBeInTheDocument();
-        });
+        const volume = screen.getByRole('columnheader', { name: 'Volume' });
+        fireEvent.click(volume);
+        expect(volume).toHaveAttribute('aria-sort', 'ascending');
+        const ascending = markets().slice(-3);
+        expect(ascending[0]).toHaveTextContent('WBTC-DEC2022');
+        expect(ascending[1]).toHaveTextContent('WBTC-JUN2023');
+        expect(ascending[2]).toHaveTextContent('WBTC-MAR2023');
 
-        const table = await screen.findByRole('grid');
-        const tbody = table.querySelector('tbody');
-
-        const getTopRow = () => tbody?.querySelectorAll('tr')[0];
-
-        expect(getTopRow()).not.toHaveTextContent('$3,942,000');
-
-        fireEvent.click(sortByVol);
-        fireEvent.click(sortByVol);
-
-        await waitFor(
-            () => {
-                expect(getTopRow()).toHaveTextContent('$3,942,000');
-            },
-            { timeout: 500 }
-        );
+        fireEvent.click(volume);
+        expect(volume).toHaveAttribute('aria-sort', 'descending');
+        const descending = markets();
+        expect(descending[0].closest('tr')).toHaveTextContent('$3.94M');
+        expect(descending[0]).toHaveTextContent('WBTC-MAR2023');
+        expect(descending[1]).toHaveTextContent('WBTC-JUN2023');
+        expect(descending[2]).toHaveTextContent('WBTC-DEC2022');
     }, 8000);
 });
