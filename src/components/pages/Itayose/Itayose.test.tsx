@@ -3,6 +3,7 @@ import { composeStories } from '@storybook/react';
 import { zeroRates } from 'src/hooks/useYieldCurveHistoricalRates/constant';
 import { dec22Fixture, dec24Fixture } from 'src/stories/mocks/fixtures';
 import { initialStore } from 'src/stories/mocks/mockStore';
+import { mockTransaction24HQuery } from 'src/stories/mocks/queries';
 import { mockUseSF } from 'src/stories/mocks/useSFMock';
 import { fireEvent, render, screen, waitFor } from 'src/test-utils.js';
 import { CurrencySymbol } from 'src/utils';
@@ -130,8 +131,34 @@ describe('Itayose Component', () => {
 
         const renderBook = async () => {
             clearDepthCalls();
+            // Anchor the story's rolling history query to the same pre-order clock.
+            const { request, result } = mockTransaction24HQuery[0];
+            const to = Math.round(Date.now() / 1000);
+            const history = {
+                data: {
+                    transactions: result.data.transactions.map(tx => ({
+                        ...tx,
+                        createdAt: tx.createdAt + (to - request.variables.to),
+                        maturity: tx.maturity + (to - request.variables.to),
+                    })),
+                },
+            };
             render(<Default />, {
-                apolloMocks: Default.parameters?.apolloClient.mocks,
+                apolloMocks: [
+                    ...Default.parameters?.apolloClient.mocks,
+                    {
+                        request: {
+                            query: request.query,
+                            variables: {
+                                ...request.variables,
+                                from: to - 86400,
+                                to,
+                            },
+                        },
+                        result: history,
+                        newData: () => history,
+                    },
+                ],
                 preloadedState: {
                     ...initialStore,
                     landingOrderForm: {
