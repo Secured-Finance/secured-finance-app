@@ -1,7 +1,8 @@
 import { OrderSide } from '@secured-finance/sf-client';
 import { composeStories } from '@storybook/react';
 import { zeroRates } from 'src/hooks/useYieldCurveHistoricalRates/constant';
-import { dec22Fixture } from 'src/stories/mocks/fixtures';
+import { dec22Fixture, dec24Fixture } from 'src/stories/mocks/fixtures';
+import { initialStore } from 'src/stories/mocks/mockStore';
 import { mockUseSF } from 'src/stories/mocks/useSFMock';
 import { fireEvent, render, screen, waitFor } from 'src/test-utils.js';
 import { CurrencySymbol } from 'src/utils';
@@ -90,64 +91,70 @@ describe('Itayose Component', () => {
         expect(openOrders).toHaveLength(1);
     });
 
-    describe.skip('Dynamic orderbook depth', () => {
-        it('should retrieve more data when the user select only one side of the orderbook', async () => {
+    describe('Dynamic orderbook depth', () => {
+        const clearDepthCalls = () => {
+            mockSecuredFinance.getBorrowOrderBook.mockClear();
+            mockSecuredFinance.getLendOrderBook.mockClear();
+        };
+
+        const expectDepth = async (depth: number) => {
+            await waitFor(() => {
+                for (const fetchOrders of [
+                    mockSecuredFinance.getBorrowOrderBook,
+                    mockSecuredFinance.getLendOrderBook,
+                ]) {
+                    expect(fetchOrders).toHaveBeenLastCalledWith(
+                        expect.objectContaining({ symbol: 'WBTC' }),
+                        dec24Fixture.toNumber(),
+                        expect.anything(),
+                        depth
+                    );
+                }
+            });
+        };
+
+        const renderBook = async () => {
+            clearDepthCalls();
             render(<Default />, {
                 apolloMocks: Default.parameters?.apolloClient.mocks,
+                preloadedState: {
+                    ...initialStore,
+                    landingOrderForm: {
+                        ...initialStore.landingOrderForm,
+                        currency: CurrencySymbol.WBTC,
+                        maturity: dec24Fixture.toNumber(),
+                    },
+                },
             });
-            expect(
-                mockSecuredFinance.getLendOrderBook
-            ).toHaveBeenLastCalledWith(
-                expect.anything(),
-                expect.anything(),
-                expect.anything(),
-                15
+            await expectDepth(15);
+            expect(await screen.findAllByTestId('buyOrders-row')).toHaveLength(
+                6
             );
+            expect(screen.getAllByTestId('sellOrders-row')).toHaveLength(6);
+            // Exclude transient requests on mount from the post-click assertions.
+            clearDepthCalls();
+        };
+
+        it('doubles depth and shows only lend rows after selecting one side', async () => {
+            await renderBook();
+            fireEvent.click(
+                screen.getByRole('button', { name: 'Show Only Lend Orders' })
+            );
+            await expectDepth(30);
             await waitFor(() =>
-                fireEvent.click(
-                    screen.getByRole('button', {
-                        name: 'Show Only Lend Orders',
-                    })
-                )
+                expect(screen.getAllByTestId('sellOrders-row')).toHaveLength(12)
             );
-            await waitFor(() =>
-                expect(
-                    mockSecuredFinance.getBorrowOrderBook
-                ).toHaveBeenLastCalledWith(
-                    expect.anything(),
-                    expect.anything(),
-                    expect.anything(),
-                    30
-                )
-            );
+            expect(screen.queryAllByTestId('buyOrders-row')).toHaveLength(0);
         });
 
-        it('should retrieve more data when the user select a aggregation factor', async () => {
-            render(<Default />, {
-                apolloMocks: Default.parameters?.apolloClient.mocks,
-            });
+        it('requests greater depth for the selected aggregation', async () => {
+            await renderBook();
+            fireEvent.click(screen.getByRole('button', { name: '0.01' }));
+            fireEvent.click(await screen.findByRole('menuitem', { name: '1' }));
+            await expectDepth(1500);
             expect(
-                mockSecuredFinance.getLendOrderBook
-            ).toHaveBeenLastCalledWith(
-                expect.anything(),
-                expect.anything(),
-                expect.anything(),
-                15
-            );
-            await waitFor(() => {
-                fireEvent.click(screen.getByRole('button', { name: '0.01' }));
-                fireEvent.click(screen.getByRole('menuitem', { name: '1' }));
-            });
-            await waitFor(() =>
-                expect(
-                    mockSecuredFinance.getLendOrderBook
-                ).toHaveBeenLastCalledWith(
-                    expect.anything(),
-                    expect.anything(),
-                    expect.anything(),
-                    1500
-                )
-            );
+                await screen.findByRole('button', { name: '1' })
+            ).toBeInTheDocument();
         }, 8000);
     });
 });
