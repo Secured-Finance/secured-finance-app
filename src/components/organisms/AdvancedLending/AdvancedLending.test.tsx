@@ -1,6 +1,7 @@
 import * as analytics from '@amplitude/analytics-browser';
 import { composeStories } from '@storybook/react';
 import userEvent from '@testing-library/user-event';
+import { dec22Fixture } from 'src/stories/mocks/fixtures';
 import {
     emptyTransaction,
     mockDailyVolumes,
@@ -19,6 +20,62 @@ const { Default, ConnectedToWallet, Delisted, OpenOrdersConnectedToWallet } =
 
 const mockSecuredFinance = mockUseSF();
 jest.mock('src/hooks/useSecuredFinance', () => () => mockSecuredFinance);
+
+describe('Advanced Lending selected market and orderbook depth', () => {
+    beforeEach(() => {
+        mockSecuredFinance.getBorrowOrderBook.mockClear();
+        mockSecuredFinance.getLendOrderBook.mockClear();
+        render(<Default />, {
+            apolloMocks: Default.parameters?.apolloClient.mocks,
+        });
+    });
+
+    it('displays the selected maturity as a date', async () => {
+        const btn = await screen.findAllByRole('button', {
+            name: 'WFIL-DEC2022',
+        });
+        expect(btn[0]).toBeInTheDocument();
+    });
+
+    const expectDepth = async (depth: number) => {
+        await waitFor(() => {
+            for (const fetchOrders of [
+                mockSecuredFinance.getBorrowOrderBook,
+                mockSecuredFinance.getLendOrderBook,
+            ]) {
+                expect(fetchOrders).toHaveBeenLastCalledWith(
+                    expect.anything(),
+                    dec22Fixture.toNumber(),
+                    expect.anything(),
+                    depth
+                );
+            }
+        });
+    };
+
+    it('doubles the requested depth when switching to lend only', async () => {
+        await expectDepth(15);
+        expect(await screen.findAllByTestId('buyOrders-row')).toHaveLength(6);
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Show Only Lend Orders' })
+        );
+        await expectDepth(30);
+        await waitFor(() =>
+            expect(screen.getAllByTestId('sellOrders-row')).toHaveLength(12)
+        );
+        expect(screen.queryAllByTestId('buyOrders-row')).toHaveLength(0);
+    });
+
+    it('requests 100 times the depth for aggregation 1 instead of 0.01', async () => {
+        await expectDepth(15);
+        fireEvent.click(await screen.findByRole('button', { name: '0.01' }));
+        fireEvent.click(await screen.findByRole('menuitem', { name: '1' }));
+        await expectDepth(1500);
+        expect(
+            await screen.findByRole('button', { name: '1' })
+        ).toBeInTheDocument();
+    });
+});
 
 describe.skip('Advanced Lending Component', () => {
     it.skip('should convert the amount to new currency and track CURRENCY_CHANGE when the user change the currency', async () => {
@@ -150,83 +207,9 @@ describe.skip('Advanced Lending Component', () => {
         );
         expect(tooltip).toBeInTheDocument();
     });
-
-    describe('Dynamic orderbook depth', () => {
-        it('should retrieve more data when the user select only one side of the orderbook', async () => {
-            await waitFor(() =>
-                render(<Default />, {
-                    apolloMocks: Default.parameters?.apolloClient.mocks,
-                })
-            );
-            expect(
-                mockSecuredFinance.getBorrowOrderBook
-            ).toHaveBeenLastCalledWith(
-                expect.anything(),
-                expect.anything(),
-                expect.anything(),
-                15
-            );
-
-            await waitFor(() =>
-                fireEvent.click(
-                    screen.getByRole('button', {
-                        name: 'Show Only Lend Orders',
-                    })
-                )
-            );
-            expect(
-                mockSecuredFinance.getBorrowOrderBook
-            ).toHaveBeenLastCalledWith(
-                expect.anything(),
-                expect.anything(),
-                expect.anything(),
-                30
-            );
-        });
-
-        it.skip('should retrieve more data when the user select a aggregation factor', async () => {
-            await waitFor(() =>
-                render(<Default />, {
-                    apolloMocks: Default.parameters?.apolloClient.mocks,
-                })
-            );
-            expect(
-                mockSecuredFinance.getLendOrderBook
-            ).toHaveBeenLastCalledWith(
-                expect.anything(),
-                expect.anything(),
-                expect.anything(),
-                15
-            );
-            await waitFor(() => {
-                fireEvent.click(screen.getByRole('button', { name: '0.01' }));
-                fireEvent.click(screen.getByRole('menuitem', { name: '1' }));
-            });
-            await waitFor(() =>
-                expect(
-                    mockSecuredFinance.getLendOrderBook
-                ).toHaveBeenLastCalledWith(
-                    expect.anything(),
-                    expect.anything(),
-                    expect.anything(),
-                    1500
-                )
-            );
-        });
-    });
 });
 
 describe.skip('Advance Lending with Itayose', () => {
-    it('should show the maturity as a date for the selected maturity', async () => {
-        render(<Default />, {
-            apolloMocks: Default.parameters?.apolloClient.mocks,
-        });
-        const btn = await screen.findAllByRole('button', {
-            name: 'WFIL-DEC2022',
-        });
-        expect(btn[0]).toBeInTheDocument();
-    });
-
     it('should not display disclaimer if no currency is being delisted', () => {
         render(<Default />, {
             apolloMocks: Default.parameters?.apolloClient.mocks,
