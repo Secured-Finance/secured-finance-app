@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { ExpandIndicator, TimeScaleCheckBox } from 'src/components/atoms';
 import { formatTimeLabel, getColor, yieldTimeScales } from './constants';
 export default function TimeScaleSelector({
@@ -15,6 +15,20 @@ export default function TimeScaleSelector({
     disabledIntervals: Set<string>;
 }) {
     const [isOpen, setIsOpen] = useState(false);
+    const trigger = useRef<HTMLButtonElement>(null);
+
+    const closeDropdown = () => {
+        setIsOpen(false);
+        trigger.current?.focus();
+    };
+
+    const handleEscape = (event: React.KeyboardEvent) => {
+        if (isOpen && event.key === 'Escape') {
+            event.stopPropagation();
+            closeDropdown();
+        }
+    };
+
     const handleCheckboxChange = (timePeriod: {
         label: string;
         value: string;
@@ -29,7 +43,6 @@ export default function TimeScaleSelector({
 
             return newSelected.length <= 4 ? newSelected : prevSelected;
         });
-        setIsOpen(!isOpen);
     };
 
     const sortedSelected = useMemo(() => {
@@ -41,10 +54,14 @@ export default function TimeScaleSelector({
         ];
     }, [selected]);
 
-    const CustomDropdown = () => {
+    const renderDropdown = () => {
         return (
             <div className='relative'>
                 <button
+                    ref={trigger}
+                    type='button'
+                    aria-expanded={isOpen}
+                    onKeyDown={handleEscape}
                     onClick={() => setIsOpen(!isOpen)}
                     className='h-32px w-32px'
                 >
@@ -57,7 +74,12 @@ export default function TimeScaleSelector({
                 </button>
 
                 {isOpen && (
-                    <div className='w-30 absolute z-10 mt-2 rounded-md bg-gunMetal shadow-lg'>
+                    <div
+                        role='group'
+                        aria-label='Historical intervals'
+                        onKeyDown={handleEscape}
+                        className='w-30 absolute z-10 mt-2 rounded-md bg-gunMetal shadow-lg'
+                    >
                         {yieldTimeScales
                             .slice(0, length)
                             .map((timePeriod, index) => (
@@ -71,9 +93,10 @@ export default function TimeScaleSelector({
                                             item =>
                                                 item.value === timePeriod.value
                                         )}
-                                        onChange={() =>
-                                            handleCheckboxChange(timePeriod)
-                                        }
+                                        onChange={() => {
+                                            handleCheckboxChange(timePeriod);
+                                            closeDropdown();
+                                        }}
                                         disabled={disabledIntervals.has(
                                             timePeriod.value
                                         )}
@@ -89,7 +112,7 @@ export default function TimeScaleSelector({
     return (
         <div className='flex flex-col justify-between gap-4'>
             <div className='w-[35px] tablet:hidden laptop:flex desktop:hidden'>
-                <CustomDropdown />
+                {renderDropdown()}
             </div>
 
             <div className='hidden flex-col gap-2 tablet:flex laptop:hidden desktop:flex'>
