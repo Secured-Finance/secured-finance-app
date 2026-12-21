@@ -39,7 +39,7 @@ jest.mock('src/hooks/useYieldCurveHistoricalRates', () => ({
 
 const preloadedState = {
     ...initialStore,
-    wallet: { address: '0x1' },
+    wallet: { address: '0x1', balance: '0' },
 };
 
 const baseLendingMarkets = {
