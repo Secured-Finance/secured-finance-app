@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { useId } from 'react';
 import { TimeScaleCheckBoxSizeStyle } from './constant';
 import { TimeScaleCheckBoxSizes } from './types';
 
@@ -15,6 +16,8 @@ export const TimeScaleCheckBox = ({
     size?: TimeScaleCheckBoxSizes;
     disabled?: boolean;
 }) => {
+    const id = useId();
+
     return (
         <div className='inline-flex items-center'>
             <div className='relative flex cursor-pointer items-center'>
@@ -31,7 +34,7 @@ export const TimeScaleCheckBox = ({
                         },
                         TimeScaleCheckBoxSizeStyle[size]
                     )}
-                    id='checkbox'
+                    id={id}
                     type='checkbox'
                     checked={isChecked}
                     disabled={disabled}
@@ -60,7 +63,7 @@ export const TimeScaleCheckBox = ({
             </div>
             {label && (
                 <label
-                    htmlFor='checkbox'
+                    htmlFor={id}
                     className={clsx(
                         'ml-2 whitespace-nowrap font-secondary text-sm/5 capitalize',
                         {

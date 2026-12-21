@@ -1,6 +1,6 @@
 import { composeStories } from '@storybook/react';
 import userEvent from '@testing-library/user-event';
-import { render, screen } from 'src/test-utils.js';
+import { fireEvent, render, screen } from 'src/test-utils.js';
 import * as stories from './TimeScaleCheckbox.stories';
 
 const { Default } = composeStories(stories);
@@ -47,6 +47,44 @@ describe('TimeScaleCheckBox Component', () => {
         await userEvent.click(label);
         expect(handleChange).toHaveBeenCalledWith(true);
         expect(checkbox).toBeChecked();
+    });
+
+    it('toggles only the interval named by the clicked label', async () => {
+        const first = jest.fn();
+        const second = jest.fn();
+        render(
+            <>
+                <Default label='30M' onChange={first} />
+                <Default label='1H' onChange={second} />
+            </>
+        );
+
+        await userEvent.click(screen.getByText('1H'));
+
+        expect(first).not.toHaveBeenCalled();
+        expect(second).toHaveBeenCalledWith(true);
+        expect(screen.getByRole('checkbox', { name: '30M' })).not.toBeChecked();
+        expect(screen.getByRole('checkbox', { name: '1H' })).toBeChecked();
+    });
+
+    it('does not toggle a neighbor through a disabled label', () => {
+        const onChange = jest.fn();
+        render(
+            <>
+                <Default label='30M' onChange={onChange} />
+                <Default label='1H' onChange={onChange} disabled />
+            </>
+        );
+
+        // Use native label activation. user-event 14.5.2 forwards a synthetic
+        // click even to a disabled control.
+        fireEvent.click(screen.getByText('1H'));
+
+        expect(onChange).not.toHaveBeenCalled();
+        expect(screen.getByRole('checkbox', { name: '30M' })).not.toBeChecked();
+        const disabled = screen.getByRole('checkbox', { name: '1H' });
+        expect(disabled).toBeDisabled();
+        expect(disabled).not.toBeChecked();
     });
 
     it('should be disabled and not call onChange when clicked', async () => {
