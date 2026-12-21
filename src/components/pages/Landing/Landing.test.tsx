@@ -68,6 +68,28 @@ beforeAll(() => {
 });
 
 describe('Landing Component', () => {
+    let apolloWarnSpy: jest.SpyInstance | undefined;
+
+    // Overlapping mocked `transactions` queries make Apollo warn that cache
+    // data may be lost. Ignore only that warning so others still fail the test.
+    const ignoreApolloCacheWarning = () => {
+        // eslint-disable-next-line no-console
+        const warn = console.warn;
+        apolloWarnSpy = jest
+            .spyOn(console, 'warn')
+            .mockImplementation((...args: unknown[]) => {
+                if (String(args[0]).includes('go.apollo.dev/c/err')) {
+                    return;
+                }
+                warn(...args);
+            });
+    };
+
+    afterEach(() => {
+        apolloWarnSpy?.mockRestore();
+        apolloWarnSpy = undefined;
+    });
+
     const changeInputValue = (label: string, value: string) => {
         const input = screen.getByLabelText(label);
         fireEvent.change(input, { target: { value } });
@@ -202,6 +224,7 @@ describe('Landing Component', () => {
     });
 
     it('lists open maturities but excludes the announced pre-order market', async () => {
+        ignoreApolloCacheWarning();
         render(<Default />, {
             apolloMocks: Default.parameters?.apolloClient.mocks,
             preloadedState,
@@ -312,6 +335,7 @@ describe('Landing Component', () => {
     });
 
     it('announces the WFIL pre-order market and its UTC cutoff', async () => {
+        ignoreApolloCacheWarning();
         render(<Default />, {
             apolloMocks: Default.parameters?.apolloClient.mocks,
             preloadedState,
