@@ -74,12 +74,9 @@ export default function TimeScaleSelector({
                 </button>
 
                 {isOpen && (
-                    // Escape bubbles up from the checkboxes; the group itself is not interactive.
-                    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
                     <div
                         role='group'
                         aria-label='Historical intervals'
-                        onKeyDown={handleEscape}
                         className='w-30 absolute z-10 mt-2 rounded-md bg-gunMetal shadow-lg'
                     >
                         {yieldTimeScales
@@ -95,6 +92,7 @@ export default function TimeScaleSelector({
                                             item =>
                                                 item.value === timePeriod.value
                                         )}
+                                        onKeyDown={handleEscape}
                                         onChange={() => {
                                             handleCheckboxChange(timePeriod);
                                             closeDropdown();
