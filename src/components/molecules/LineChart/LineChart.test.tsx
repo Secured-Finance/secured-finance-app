@@ -1,6 +1,7 @@
 import { composeStories } from '@storybook/react';
 import { render } from '@testing-library/react';
 import { Chart } from 'chart.js';
+import { options } from './constants';
 import * as stories from './LineChart.stories';
 
 const { Default } = composeStories(stories);
@@ -53,5 +54,24 @@ describe('LineChart Component', () => {
             { datasetIndex: 0, index: 0 },
         ]);
         expect(chart.tooltip?.body).toMatchObject([{ lines: ['50%'] }]);
+    });
+
+    it('draws the first tooltip on the sized canvas', () => {
+        // Disable the fade before mount so the first frame is deterministic.
+        const { container } = render(
+            <Default options={{ ...options, animation: false }} />
+        );
+        const canvas = container.querySelector('canvas');
+        const context = canvas?.getContext('2d');
+        if (!canvas || !context) throw new Error('Missing line chart canvas');
+
+        const chart = Chart.getChart(canvas);
+        if (!chart) throw new Error('Missing Chart.js instance');
+
+        context.__clearEvents();
+        chart.resize(500, 350);
+        expect(
+            context.__getEvents().filter(event => event.type === 'fillText')
+        ).toMatchObject([{ props: { text: '50%' } }]);
     });
 });
