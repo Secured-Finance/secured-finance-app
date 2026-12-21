@@ -1120,6 +1120,10 @@ export const userPoints = [
     },
 ];
 
+// Same `lastTransaction` as in `mockTrades` for WFIL, otherwise Apollo reports
+// lost cache data when both mocks are loaded together (e.g. in the Landing page).
+const wfilLastTransaction: [TransactionList[0]] = [tradesWFIL[0]];
+
 export const mockRecentTrades = [
     {
         request: {
@@ -1149,8 +1153,22 @@ export const mockRecentTrades = [
             };
         },
     },
-    getTransactionQuery(wfilBytes32, MATURITY_ZERO, -1, today, [], []),
-    getTransactionQuery(wfilBytes32, MATURITY_ZERO, -1, today2, [], []),
+    getTransactionQuery(
+        wfilBytes32,
+        MATURITY_ZERO,
+        -1,
+        today,
+        [],
+        wfilLastTransaction
+    ),
+    getTransactionQuery(
+        wfilBytes32,
+        MATURITY_ZERO,
+        -1,
+        today2,
+        [],
+        wfilLastTransaction
+    ),
 ];
 
 export const mockRecentTradesTable = [
