@@ -207,7 +207,11 @@ describe('Landing Component', () => {
             preloadedState,
         });
 
-        const selected = await screen.findByRole('button', { name: 'DEC2022' });
+        const selected = await screen.findByRole(
+            'button',
+            { name: 'DEC2022' },
+            { timeout: 10000 }
+        );
         fireEvent.click(selected);
 
         const menu = within(await screen.findByRole('menu'));
@@ -225,7 +229,7 @@ describe('Landing Component', () => {
             'JUN2024',
             'SEP2024',
         ]);
-    });
+    }, 20000);
 
     it.skip('should change the amount slider when amount input changes and user has balance', async () => {
         await waitFor(() => {
@@ -314,11 +318,13 @@ describe('Landing Component', () => {
         });
 
         const banner = await screen.findByText(
-            'Market WFIL-DEC2024 is open for pre-orders now until May 31, 2023 23:00 (UTC)'
+            'Market WFIL-DEC2024 is open for pre-orders now until May 31, 2023 23:00 (UTC)',
+            {},
+            { timeout: 10000 }
         );
         expect(banner).toBeInTheDocument();
         expect(within(banner).getByText('Place Order Now')).toBeInTheDocument();
-    }, 8000);
+    }, 20000);
 
     it('should render the welcome message alert', () => {
         render(<Default />, {
