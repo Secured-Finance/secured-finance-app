@@ -46,8 +46,12 @@ describe('LineChart Component', () => {
         expect(
             events.filter(event => event.type === 'createLinearGradient')
         ).toHaveLength(8);
-        expect(events.filter(event => event.type === 'fillText')).toMatchObject(
-            [{ props: { text: '50%' } }]
-        );
+
+        // The tooltip fades in over several frames, so whether its text is
+        // drawn depends on timing. Assert the tooltip model instead.
+        expect(chart.tooltip?.getActiveElements()).toMatchObject([
+            { datasetIndex: 0, index: 0 },
+        ]);
+        expect(chart.tooltip?.body).toMatchObject([{ lines: ['50%'] }]);
     });
 });
