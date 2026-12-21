@@ -74,6 +74,8 @@ export default function TimeScaleSelector({
                 </button>
 
                 {isOpen && (
+                    // Escape bubbles up from the checkboxes; the group itself is not interactive.
+                    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
                     <div
                         role='group'
                         aria-label='Historical intervals'
