@@ -41,6 +41,15 @@ describe('The Home Page', () => {
         cy.location('pathname').should('eq', '/');
         cy.get(lendingPage, { timeout: 20000 }).should('be.visible');
         cy.get('[data-testid="stats-page"]').should('not.exist');
+
+        cy.go('back');
+        cy.location('pathname').should('match', /^\/stats\/?$/);
+        cy.get('[data-testid="stats-page"]', { timeout: 20000 }).should(
+            'be.visible'
+        );
+        cy.go('back');
+        cy.location('pathname').should('eq', '/');
+        cy.get(lendingPage, { timeout: 20000 }).should('be.visible');
     });
 
     it.skip('display one wallet provider when clicking unlocking wallet', () => {
