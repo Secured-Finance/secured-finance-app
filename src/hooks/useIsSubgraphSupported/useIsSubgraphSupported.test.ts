@@ -1,22 +1,46 @@
 import { renderHook } from 'src/test-utils';
+import { getSubgraphUrl } from 'src/utils/env';
 import { useIsSubgraphSupported } from './useIsSubgraphSupported';
 
+jest.mock('@secured-finance/sf-graph-client', () => ({
+    ...jest.requireActual('@secured-finance/sf-graph-client'),
+    isGraphSupportedNetwork: (network: string) =>
+        ['mainnet', 'sepolia'].includes(network),
+}));
+
 jest.mock('src/utils/env', () => ({
-    getNonSubgraphSupportedChainIds: () => [314, 314159],
-    getEnvironment: () => 'development',
-    getSquidWidgetIntegratorId: () => '',
+    ...jest.requireActual('src/utils/env'),
+    getSubgraphUrl: jest.fn(),
 }));
 
 describe('useIsSubgraphSupported', () => {
-    it('should return true if the current currency supports subgraphs', async () => {
-        const currencyId = 1;
-        const { result } = renderHook(() => useIsSubgraphSupported(currencyId));
-        expect(result.current).toEqual(true);
+    beforeEach(() => {
+        (getSubgraphUrl as jest.Mock).mockReturnValue(undefined);
     });
 
-    it('should return false if the current currency does not support subgraphs', async () => {
-        const currencyId = 314;
-        const { result } = renderHook(() => useIsSubgraphSupported(currencyId));
-        expect(result.current).toEqual(false);
+    it('should return true if the network supports subgraphs', () => {
+        const { result } = renderHook(() => useIsSubgraphSupported(11155111));
+        expect(result.current).toBe(true);
+    });
+
+    it('should return false if the network does not support subgraphs', () => {
+        const { result } = renderHook(() => useIsSubgraphSupported(314159));
+        expect(result.current).toBe(false);
+    });
+
+    it('should return true if a custom subgraph url is set for the chain', () => {
+        (getSubgraphUrl as jest.Mock).mockReturnValue('https://subgraph.test');
+        const { result } = renderHook(() => useIsSubgraphSupported(314));
+        expect(result.current).toBe(true);
+    });
+
+    it('should return false for an unknown chain id', () => {
+        const { result } = renderHook(() => useIsSubgraphSupported(999999));
+        expect(result.current).toBe(false);
+    });
+
+    it('should return false if the chain id is undefined', () => {
+        const { result } = renderHook(() => useIsSubgraphSupported(undefined));
+        expect(result.current).toBe(false);
     });
 });
