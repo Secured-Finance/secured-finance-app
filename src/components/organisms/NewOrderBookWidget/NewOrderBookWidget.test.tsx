@@ -85,6 +85,17 @@ describe('NewOrderBookWidget rendering and filters', () => {
                 showLend: true,
             });
             expect(onFilterChange).toHaveBeenCalledTimes(2);
+            fireEvent.click(getButton('Show Only Borrow Orders'));
+            expect(onFilterChange).toHaveBeenLastCalledWith({
+                showBorrow: true,
+                showLend: false,
+            });
+            fireEvent.click(getButton('Show All Orders'));
+            expect(onFilterChange).toHaveBeenLastCalledWith({
+                showBorrow: true,
+                showLend: true,
+            });
+            expect(onFilterChange).toHaveBeenCalledTimes(4);
         });
 
         it('should show a different number of rows when a button is clicked', () => {
@@ -97,6 +108,9 @@ describe('NewOrderBookWidget rendering and filters', () => {
             fireEvent.click(getButton('Show Only Borrow Orders'));
             expect(screen.getAllByTestId('buyOrders-row')).toHaveLength(12);
             expect(screen.queryAllByTestId('sellOrders-row')).toHaveLength(0);
+            fireEvent.click(getButton('Show All Orders'));
+            expect(screen.getAllByTestId('buyOrders-row')).toHaveLength(6);
+            expect(screen.getAllByTestId('sellOrders-row')).toHaveLength(6);
         });
 
         it('restores the original rows after switching sides and selecting Show All', () => {
@@ -115,21 +129,41 @@ describe('NewOrderBookWidget rendering and filters', () => {
             expect(getButton('Show Only Lend Orders')).toHaveClass(
                 'bg-neutral-700'
             );
+            expect(getButton('Show All Orders')).not.toHaveClass(
+                'bg-neutral-700'
+            );
+            expect(getButton('Show Only Borrow Orders')).not.toHaveClass(
+                'bg-neutral-700'
+            );
             fireEvent.click(getButton('Show Only Borrow Orders'));
             expect(prices('buyOrders')).toEqual(borrow);
             expect(prices('sellOrders')).toEqual([]);
             expect(getButton('Show Only Borrow Orders')).toHaveClass(
                 'bg-neutral-700'
             );
+            expect(getButton('Show All Orders')).not.toHaveClass(
+                'bg-neutral-700'
+            );
+            expect(getButton('Show Only Lend Orders')).not.toHaveClass(
+                'bg-neutral-700'
+            );
             fireEvent.click(getButton('Show All Orders'));
             expect(prices('buyOrders')).toEqual(borrow);
             expect(prices('sellOrders')).toEqual(lend);
             expect(getButton('Show All Orders')).toHaveClass('bg-neutral-700');
+            expect(getButton('Show Only Lend Orders')).not.toHaveClass(
+                'bg-neutral-700'
+            );
+            expect(getButton('Show Only Borrow Orders')).not.toHaveClass(
+                'bg-neutral-700'
+            );
         });
     });
 });
 
-// SF-1591 tracks the remaining legacy expectations, including ticker visibility and repeated clicks.
+// SF-1591 tracks the remaining legacy expectations: colour bars, Mid Price (text and colour),
+// row click to the order form, delisting, aggregation, the Itayose tooltip,
+// ticker visibility and repeated button clicks.
 describe.skip('NewOrderBookWidget Component', () => {
     it('should render colorbar of correct length', () => {
         render(<Default />);
