@@ -50,4 +50,5 @@ disable-model-invocation: true
 
 - Any new head commit, from a human or an AI, or any new blocking comment resets readiness.
 - Before handoff, the current head needs a fresh `Claude Code Review` run (`claude-code-review.yml`) and passing relevant checks. A Steward comment is not an independent review.
+- That workflow only runs for same-repo PRs targeting `develop`. For fork PRs or other base branches, state that it cannot run and require an independent human review of the current head instead.
 - Do not approve or merge. Require genuine independent approval after validation, and leave merge to a human. Preserve existing branch protections and specialist review requirements.
