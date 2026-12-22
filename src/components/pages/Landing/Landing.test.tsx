@@ -39,7 +39,7 @@ jest.mock('src/hooks/useYieldCurveHistoricalRates', () => ({
 
 const preloadedState = {
     ...initialStore,
-    wallet: { address: '0x1' },
+    wallet: { address: '0x1', balance: '0' },
 };
 
 const baseLendingMarkets = {
@@ -201,20 +201,35 @@ describe('Landing Component', () => {
         }, 8000);
     });
 
-    it.skip('should filter out non ready markets', async () => {
-        await waitFor(() => {
-            render(<Default />, {
-                apolloMocks: Default.parameters?.apolloClient.mocks,
-                preloadedState,
-            });
+    it('lists open maturities but excludes the announced pre-order market', async () => {
+        render(<Default />, {
+            apolloMocks: Default.parameters?.apolloClient.mocks,
+            preloadedState,
         });
 
-        expect(await screen.findByText('DEC2022')).toBeInTheDocument();
+        const selected = await screen.findByRole(
+            'button',
+            { name: 'DEC2022' },
+            { timeout: 10000 }
+        );
+        fireEvent.click(selected);
 
-        fireEvent.click(screen.getByText('DEC2022'));
-        expect(screen.getByText('MAR2023')).toBeInTheDocument();
-        expect(screen.queryByText('DEC2024')).not.toBeInTheDocument();
-    });
+        const menu = within(await screen.findByRole('menu'));
+        expect(menu.getByText('MAR2023')).toBeInTheDocument();
+        expect(menu.queryByText('DEC2024')).not.toBeInTheDocument();
+        expect(
+            menu.getAllByRole('menuitem').map(item => item.textContent)
+        ).toEqual([
+            'DEC2022',
+            'MAR2023',
+            'JUN2023',
+            'SEP2023',
+            'DEC2023',
+            'MAR2024',
+            'JUN2024',
+            'SEP2024',
+        ]);
+    }, 20000);
 
     it.skip('should change the amount slider when amount input changes and user has balance', async () => {
         await waitFor(() => {
@@ -296,22 +311,20 @@ describe('Landing Component', () => {
         });
     });
 
-    it.skip('should render the itayose banner for opening of a new market', async () => {
-        await waitFor(() => {
-            render(<Default />, {
-                apolloMocks: Default.parameters?.apolloClient.mocks,
-                preloadedState,
-            });
+    it('announces the WFIL pre-order market and its UTC cutoff', async () => {
+        render(<Default />, {
+            apolloMocks: Default.parameters?.apolloClient.mocks,
+            preloadedState,
         });
 
-        await waitFor(() => {
-            expect(
-                screen.getByText(
-                    'Market WFIL-DEC2024 is open for pre-orders now until May 31, 2023 23:00 (UTC)'
-                )
-            ).toBeInTheDocument();
-        });
-    }, 8000);
+        const banner = await screen.findByText(
+            'Market WFIL-DEC2024 is open for pre-orders now until May 31, 2023 23:00 (UTC)',
+            {},
+            { timeout: 10000 }
+        );
+        expect(banner).toBeInTheDocument();
+        expect(within(banner).getByText('Place Order Now')).toBeInTheDocument();
+    }, 20000);
 
     it('should render the welcome message alert', () => {
         render(<Default />, {
