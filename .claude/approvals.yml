@@ -1,0 +1,11 @@
+version: 1
+mode: observe
+rules:
+  - purpose: "Keep a human reviewer alongside the author and collect advisory findings."
+    paths: ["**"]
+    verdict: { claude: comments, seats: 2 }
+    advisory: [claude/code_review]
+  - purpose: "Keep review policy changes under human review."
+    paths: ["**/.claude/**"]
+    nested: inherit
+    verdict: { claude: comments, seats: 2 }
