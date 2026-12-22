@@ -35,6 +35,9 @@ describe('Advanced Lending selected market and orderbook depth', () => {
             name: 'WFIL-DEC2022',
         });
         expect(btn[0]).toBeInTheDocument();
+        expect(
+            await screen.findByText('Maturity Dec 1, 2022')
+        ).toBeInTheDocument();
     });
 
     const expectDepth = async (depth: number) => {
@@ -244,32 +247,4 @@ describe.skip('Advance Lending with Itayose', () => {
             ).not.toBeInTheDocument()
         );
     }, 8000);
-
-    it.skip('should retrieve more data when the user select only one side of the orderbook', async () => {
-        await waitFor(() =>
-            render(<Default />, {
-                apolloMocks: Default.parameters?.apolloClient.mocks,
-            })
-        );
-        expect(mockSecuredFinance.getBorrowOrderBook).toHaveBeenLastCalledWith(
-            expect.anything(),
-            expect.anything(),
-            expect.anything(),
-            15
-        );
-
-        await waitFor(() =>
-            fireEvent.click(
-                screen.getByRole('button', {
-                    name: 'Show Only Lend Orders',
-                })
-            )
-        );
-        expect(mockSecuredFinance.getBorrowOrderBook).toHaveBeenLastCalledWith(
-            expect.anything(),
-            expect.anything(),
-            expect.anything(),
-            30
-        );
-    });
 });
