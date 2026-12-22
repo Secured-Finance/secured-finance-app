@@ -1,26 +1,55 @@
 /// <reference types="cypress" />
 
-describe.skip('The Home Page', () => {
+describe('The Home Page', () => {
     beforeEach(() => {
         cy.visit('/');
     });
 
+    const lendingPage = '[data-testid="lending-page"]';
+    const trading = '[data-cy="header"] a[data-cy="trading"]';
+    const stats = '[data-cy="header"] a[data-cy="terminal"]';
+
     it('displays the header with the links and the lending page', () => {
         cy.get('[data-cy="header"]').should('be.visible');
-        cy.get('[data-cy="lending"]').should('be.visible');
-        cy.get('[data-cy="terminal"]').should('be.visible');
-        cy.get('[data-cy="history"]').should('be.visible');
+        cy.get(trading)
+            .should('be.visible')
+            .and('contain.text', 'Fixed Income')
+            .and('have.attr', 'href', '/');
+        cy.get(stats)
+            .should('be.visible')
+            .and('contain.text', 'Stats')
+            .and('have.attr', 'href')
+            .and('match', /^\/stats\/?$/);
+        cy.get('[data-cy="header"] a[data-cy="history"]')
+            .should('be.visible')
+            .and('contain.text', 'Portfolio')
+            .and('have.attr', 'href')
+            .and('match', /^\/portfolio\/?$/);
         cy.get('[data-cy="wallet"]').should('be.visible');
-        cy.get('[data-testid="lending-page"]').should('be.visible');
+        cy.get(lendingPage, { timeout: 20000 }).should('be.visible');
     });
 
-    it.skip('can follow links on header buttons', () => {
-        cy.get('[data-cy="terminal"]').click();
-        cy.url().should('include', '/dashboard');
-        cy.get('[data-testid="dashboard-page"]').should('be.visible');
+    it('navigates from Fixed Income to Stats and back', () => {
+        cy.get(lendingPage, { timeout: 20000 }).should('be.visible');
+        cy.get(stats).click();
+        cy.location('pathname').should('match', /^\/stats\/?$/);
+        cy.get('[data-testid="stats-page"]', { timeout: 20000 })
+            .should('be.visible')
+            .and('contain.text', 'Stats');
+        cy.get(lendingPage).should('not.exist');
+        cy.get(trading).click();
+        cy.location('pathname').should('eq', '/');
+        cy.get(lendingPage, { timeout: 20000 }).should('be.visible');
+        cy.get('[data-testid="stats-page"]').should('not.exist');
 
-        cy.get('[data-cy="lending"]').click();
-        cy.get('[data-testid="lending-page"]').should('be.visible');
+        cy.go('back');
+        cy.location('pathname').should('match', /^\/stats\/?$/);
+        cy.get('[data-testid="stats-page"]', { timeout: 20000 }).should(
+            'be.visible'
+        );
+        cy.go('back');
+        cy.location('pathname').should('eq', '/');
+        cy.get(lendingPage, { timeout: 20000 }).should('be.visible');
     });
 
     it.skip('display one wallet provider when clicking unlocking wallet', () => {
