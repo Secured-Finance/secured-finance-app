@@ -1,4 +1,5 @@
 import { composeStories } from '@storybook/react';
+import { MockSecuredFinanceProvider } from 'src/stories/mocks/MockSecuredFinanceProvider';
 import { fireEvent, render, screen } from 'src/test-utils.js';
 import * as stories from './RecentTradesTable.stories';
 
@@ -17,13 +18,34 @@ describe('RecentTradesTable component', () => {
         ).toBeInTheDocument();
     });
 
-    it('should display the spinner when loading', () => {
-        render(<Default />, {
-            apolloMocks: Default.parameters?.apolloClient.mocks,
-        });
+    it('should display the spinner while loading, then the trades', async () => {
+        // The query is skipped without a client, so provide one on a chain with a subgraph.
+        // The story mock is keyed on a different timestamp than the Jest clock, so use a delayed copy aligned to it.
+        const [storyMock] = Default.parameters?.apolloClient.mocks ?? [];
+        const delayedMock = {
+            ...storyMock,
+            request: {
+                ...storyMock.request,
+                variables: { ...storyMock.request.variables, to: 1638356400 },
+            },
+            delay: 50,
+        };
+        render(
+            <MockSecuredFinanceProvider>
+                <Default />
+            </MockSecuredFinanceProvider>,
+            { apolloMocks: [delayedMock] }
+        );
         expect(
             screen.getByRole('alertdialog', { name: 'Loading' })
         ).toBeInTheDocument();
+
+        expect(
+            await screen.findByText('Only the last 100 trades are shown.')
+        ).toBeInTheDocument();
+        expect(
+            screen.queryByRole('alertdialog', { name: 'Loading' })
+        ).not.toBeInTheDocument();
     });
 
     it('should not display the 100 trades notice if there are no entries', () => {

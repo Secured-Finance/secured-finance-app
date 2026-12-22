@@ -1,6 +1,6 @@
 import { Tab as HeadlessTab } from '@headlessui/react';
 import clsx from 'clsx';
-import { Children, useState } from 'react';
+import { Children, useEffect, useState } from 'react';
 import TooltipIcon from 'src/assets/icons/information-circle-block.svg';
 import { Checkbox, DropdownSelector } from 'src/components/atoms';
 import { Tooltip, TooltipMode } from 'src/components/molecules';
@@ -71,6 +71,15 @@ export const HorizontalTabTable = ({
         setSelectedIndex(index);
         onTabChange?.(index);
     };
+
+    // Tabs can disappear (e.g. subgraph-only tabs after switching to a chain
+    // without a subgraph). Fall back to the first tab instead of an empty panel.
+    useEffect(() => {
+        if (selectedIndex >= tabTitles.length) {
+            setSelectedIndex(0);
+            onTabChange?.(0);
+        }
+    }, [selectedIndex, tabTitles.length, onTabChange]);
 
     return (
         <HeadlessTab.Group

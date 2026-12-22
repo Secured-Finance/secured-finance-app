@@ -313,10 +313,9 @@ export const AdvancedLendingTopBar = ({
                     '$0'
                 }
                 marketInfo={marketInfo}
-                volumeInfo={{
-                    volume24H,
-                    volumeInUSD,
-                }}
+                volumeInfo={
+                    isSubgraphSupported ? { volume24H, volumeInUSD } : undefined
+                }
                 lastLoanValue={lastLoanValue}
             />
         </>
