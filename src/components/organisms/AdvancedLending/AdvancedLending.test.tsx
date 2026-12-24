@@ -199,15 +199,20 @@ describe('Advanced Lending top bar', () => {
                 })
             )
         );
-        return within(screen.getByRole('region', { name: 'Last Price' }));
+        // The active trades table also has a Mark Price header.
+        const lastPrice = screen.getByRole('region', { name: 'Last Price' });
+        const priceGroup = lastPrice.parentElement?.parentElement;
+        if (!priceGroup) throw new Error('Missing top bar price group');
+        return {
+            last: within(lastPrice),
+            mark: within(priceGroup).getByText('Mark Price').nextElementSibling,
+        };
     };
 
     it('shows the last execution separately from the market price', async () => {
-        const last = await renderMarket([tradesUSDC[0]]);
+        const { last, mark } = await renderMarket([tradesUSDC[0]]);
         expect(last.getByText('80.00')).toBeInTheDocument();
-        expect(
-            screen.getByText('Mark Price').nextElementSibling
-        ).toHaveTextContent(/^98\.01$/);
+        expect(mark).toHaveTextContent(/^98\.01$/);
     });
 
     it('falls back to the opening mark without inventing a last trade', async () => {
@@ -224,10 +229,8 @@ describe('Advanced Lending top bar', () => {
             selected.marketUnitPrice = BigInt(0);
             return markets;
         });
-        const last = await renderMarket([]);
-        expect(
-            screen.getByText('Mark Price').nextElementSibling
-        ).toHaveTextContent(/^97\.10$/);
+        const { last, mark } = await renderMarket([]);
+        expect(mark).toHaveTextContent(/^97\.10$/);
         expect(last.getByText('--.--')).toBeInTheDocument();
     });
 });
