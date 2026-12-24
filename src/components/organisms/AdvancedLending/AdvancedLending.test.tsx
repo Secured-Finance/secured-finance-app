@@ -82,7 +82,10 @@ describe('Advanced Lending selected market and orderbook depth', () => {
 
 it('replaces displayed borrow prices when the maturity changes', async () => {
     const fetchBorrowOrders = mockSecuredFinance.getBorrowOrderBook;
-    const defaultBorrowOrders = fetchBorrowOrders.getMockImplementation()!;
+    const defaultBorrowOrders = fetchBorrowOrders.getMockImplementation();
+    if (!defaultBorrowOrders) {
+        throw new Error('getBorrowOrderBook mock implementation is missing');
+    }
 
     fetchBorrowOrders.mockImplementation(async (...args) => {
         const book = await defaultBorrowOrders(...args);
