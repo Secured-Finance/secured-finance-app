@@ -23,57 +23,6 @@ exports[`LineChart Component should render a LineChart 1`] = `
   },
   {
     "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
       "value": "12px "Helvetica Neue", 'Helvetica', 'Arial', sans-serif",
     },
     "transform": [
@@ -144,7 +93,7 @@ exports[`LineChart Component should render a LineChart 1`] = `
   },
   {
     "props": {
-      "text": "0",
+      "text": "0.0%",
     },
     "transform": [
       1,
@@ -172,7 +121,7 @@ exports[`LineChart Component should render a LineChart 1`] = `
   },
   {
     "props": {
-      "text": "50",
+      "text": "50.0%",
     },
     "transform": [
       1,
@@ -183,23 +132,6 @@ exports[`LineChart Component should render a LineChart 1`] = `
       0,
     ],
     "type": "measureText",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
   },
   {
     "props": {
@@ -497,482 +429,6 @@ exports[`LineChart Component should render a LineChart 1`] = `
   },
   {
     "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
       "value": "12px "Helvetica Neue", 'Helvetica', 'Arial', sans-serif",
     },
     "transform": [
@@ -1054,23 +510,6 @@ exports[`LineChart Component should render a LineChart 1`] = `
       0,
     ],
     "type": "font",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
   },
   {
     "props": {
@@ -1311,12 +750,7 @@ exports[`LineChart Component should render a LineChart 1`] = `
     "type": "font",
   },
   {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
+    "props": {},
     "transform": [
       1,
       0,
@@ -1325,14 +759,11 @@ exports[`LineChart Component should render a LineChart 1`] = `
       0,
       0,
     ],
-    "type": "createLinearGradient",
+    "type": "save",
   },
   {
     "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
+      "value": "bold 12px "Helvetica Neue", 'Helvetica', 'Arial', sans-serif",
     },
     "transform": [
       1,
@@ -1342,14 +773,11 @@ exports[`LineChart Component should render a LineChart 1`] = `
       0,
       0,
     ],
-    "type": "createLinearGradient",
+    "type": "font",
   },
   {
     "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
+      "value": "12px "Helvetica Neue", 'Helvetica', 'Arial', sans-serif",
     },
     "transform": [
       1,
@@ -1359,14 +787,11 @@ exports[`LineChart Component should render a LineChart 1`] = `
       0,
       0,
     ],
-    "type": "createLinearGradient",
+    "type": "font",
   },
   {
     "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
+      "text": "50%",
     },
     "transform": [
       1,
@@ -1376,14 +801,11 @@ exports[`LineChart Component should render a LineChart 1`] = `
       0,
       0,
     ],
-    "type": "createLinearGradient",
+    "type": "measureText",
   },
   {
     "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
+      "value": "bold 12px "Helvetica Neue", 'Helvetica', 'Arial', sans-serif",
     },
     "transform": [
       1,
@@ -1393,15 +815,10 @@ exports[`LineChart Component should render a LineChart 1`] = `
       0,
       0,
     ],
-    "type": "createLinearGradient",
+    "type": "font",
   },
   {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
+    "props": {},
     "transform": [
       1,
       0,
@@ -1410,143 +827,7 @@ exports[`LineChart Component should render a LineChart 1`] = `
       0,
       0,
     ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
+    "type": "restore",
   },
   {
     "props": {},
@@ -1630,57 +911,6 @@ exports[`LineChart Component should render a LineChart 1`] = `
   },
   {
     "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
       "value": "12px "Helvetica Neue", 'Helvetica', 'Arial', sans-serif",
     },
     "transform": [
@@ -1762,23 +992,6 @@ exports[`LineChart Component should render a LineChart 1`] = `
       0,
     ],
     "type": "font",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
   },
   {
     "props": {
@@ -2017,210 +1230,6 @@ exports[`LineChart Component should render a LineChart 1`] = `
       0,
     ],
     "type": "font",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
-  },
-  {
-    "props": {
-      "x0": 0,
-      "x1": 0,
-      "y0": 0,
-      "y1": 0,
-    },
-    "transform": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0,
-    ],
-    "type": "createLinearGradient",
   },
 ]
 `;
