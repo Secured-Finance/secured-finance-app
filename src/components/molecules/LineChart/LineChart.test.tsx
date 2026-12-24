@@ -68,10 +68,14 @@ describe('LineChart Component', () => {
         const chart = Chart.getChart(canvas);
         if (!chart) throw new Error('Missing Chart.js instance');
 
-        context.__clearEvents();
+        // Inspect this frame's draw calls. Axis and legend text can also be drawn.
+        const fillText = jest.mocked(context.fillText);
+        const firstDrawCall = fillText.mock.calls.length;
         chart.resize(500, 350);
-        expect(
-            context.__getEvents().filter(event => event.type === 'fillText')
-        ).toMatchObject([{ props: { text: '50%' } }]);
+
+        const tooltipLabels = fillText.mock.calls
+            .slice(firstDrawCall)
+            .filter(([label]) => label === '50%');
+        expect(tooltipLabels).toHaveLength(1);
     });
 });
