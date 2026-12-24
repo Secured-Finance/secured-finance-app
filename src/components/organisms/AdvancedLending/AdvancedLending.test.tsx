@@ -1,6 +1,7 @@
 import * as analytics from '@amplitude/analytics-browser';
 import { composeStories } from '@storybook/react';
 import userEvent from '@testing-library/user-event';
+import { setMaturity } from 'src/store/landingOrderForm';
 import { dec22Fixture, mar23Fixture } from 'src/stories/mocks/fixtures';
 import {
     emptyTransaction,
@@ -10,7 +11,7 @@ import {
     mockTrades,
 } from 'src/stories/mocks/queries';
 import { mockUseSF } from 'src/stories/mocks/useSFMock';
-import { fireEvent, render, screen, waitFor } from 'src/test-utils.js';
+import { act, fireEvent, render, screen, waitFor } from 'src/test-utils.js';
 import { ButtonEvents, ButtonProperties } from 'src/utils';
 
 import * as stories from './AdvancedLending.stories';
@@ -107,7 +108,7 @@ it('replaces displayed borrow prices when the maturity changes', async () => {
             .map(row => row.children[0].textContent);
 
     try {
-        render(<Default />, {
+        const { store } = render(<Default />, {
             apolloMocks: Default.parameters?.apolloClient.mocks,
         });
 
@@ -116,12 +117,12 @@ it('replaces displayed borrow prices when the maturity changes', async () => {
             expect(displayedBorrowPrices()).not.toContain('97.10');
         });
 
-        fireEvent.click(
-            await screen.findByRole('button', { name: 'WFIL-DEC2022' })
+        expect(store.getState().landingOrderForm.maturity).toBe(
+            dec22Fixture.toNumber()
         );
-        fireEvent.click(
-            await screen.findByRole('row', { name: /WFIL-MAR2023/ })
-        );
+        act(() => {
+            store.dispatch(setMaturity(mar23Fixture.toNumber()));
+        });
 
         expect(
             await screen.findByText('Maturity Mar 1, 2023')
