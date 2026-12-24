@@ -54,6 +54,11 @@ describe('NewOrderBookWidget rendering and filters', () => {
     describe('Visibility toggles', () => {
         const getButton = (name: string) =>
             screen.getByRole('button', { name });
+        const prices = (side: string) =>
+            screen
+                .queryAllByTestId(side + '-row')
+                .map(row => row.children[0].textContent);
+
         it('should render three toggle buttons', () => {
             render(<Default />);
             expect(getButton('Show All Orders')).toBeInTheDocument();
@@ -100,6 +105,9 @@ describe('NewOrderBookWidget rendering and filters', () => {
 
         it('should show a different number of rows when a button is clicked', () => {
             render(<Bitcoin />);
+            const initialBorrow = prices('buyOrders');
+            const initialLend = prices('sellOrders');
+            expect(initialBorrow).not.toEqual(initialLend);
             expect(screen.getAllByTestId('buyOrders-row')).toHaveLength(6);
             expect(screen.getAllByTestId('sellOrders-row')).toHaveLength(6);
             fireEvent.click(getButton('Show Only Lend Orders'));
@@ -111,14 +119,12 @@ describe('NewOrderBookWidget rendering and filters', () => {
             fireEvent.click(getButton('Show All Orders'));
             expect(screen.getAllByTestId('buyOrders-row')).toHaveLength(6);
             expect(screen.getAllByTestId('sellOrders-row')).toHaveLength(6);
+            expect(prices('buyOrders')).toEqual(initialBorrow);
+            expect(prices('sellOrders')).toEqual(initialLend);
         });
 
         it('restores the original rows after switching sides and selecting Show All', () => {
             render(<Default />);
-            const prices = (side: string) =>
-                screen
-                    .queryAllByTestId(side + '-row')
-                    .map(row => row.children[0].textContent);
             const borrow = prices('buyOrders');
             const lend = prices('sellOrders');
             expect(borrow).toContain('94.00');
