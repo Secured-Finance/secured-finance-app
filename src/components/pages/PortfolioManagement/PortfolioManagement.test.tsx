@@ -1,8 +1,10 @@
 import { Currency } from '@secured-finance/sf-core';
 import { composeStories } from '@storybook/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryKeys } from 'src/hooks/queries';
 import { preloadedBalance } from 'src/stories/mocks/fixtures';
 import { mockUseSF } from 'src/stories/mocks/useSFMock';
-import { render, screen, waitFor } from 'src/test-utils.js';
+import { act, render, screen, waitFor } from 'src/test-utils.js';
 import { CurrencySymbol } from 'src/utils';
 import * as stories from './PortfolioManagement.stories';
 
@@ -22,10 +24,71 @@ jest.mock(
             children
 );
 
-const mock = mockUseSF();
+let mock: ReturnType<typeof mockUseSF>;
 jest.mock('src/hooks/useSecuredFinance', () => () => mock);
 
+const dismissalKey = 'DELISTED_CURRENCIES_KEY';
+const footer = 'Delisting Contracts';
+const usdcWarning =
+    'Please note that your contracts for USDC will be delisted at maturity on Secured Finance.';
+
+async function renderConnected() {
+    const client = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+    });
+    render(
+        <QueryClientProvider client={client}>
+            <ConnectedToWallet />
+        </QueryClientProvider>,
+        {
+            apolloMocks: ConnectedToWallet.parameters?.apolloClient.mocks,
+            preloadedState: preloadedBalance,
+        }
+    );
+
+    // The footer needs both the position and delisting data, even after dismissal.
+    expect(
+        await screen.findByText(footer, {}, { timeout: 3000 })
+    ).toBeInTheDocument();
+    return client;
+}
+
+async function refreshDelisting(delisted?: CurrencySymbol) {
+    const client = await renderConnected();
+    expect(screen.getByText(usdcWarning)).toBeInTheDocument();
+
+    // Change only the status. Keep the same populated positions on screen.
+    mock.currencyExists.mockClear();
+    mock.currencyExists.mockImplementation(
+        async (currency: Currency) => currency.symbol !== delisted
+    );
+    await act(async () => {
+        await client.refetchQueries(
+            { queryKey: [QueryKeys.CURRENCY_EXISTS], type: 'active' },
+            { throwOnError: true }
+        );
+    });
+    expect(mock.currencyExists).toHaveBeenCalledWith(
+        expect.objectContaining({ symbol: delisted ?? CurrencySymbol.USDC })
+    );
+    await waitFor(() =>
+        expect(screen.queryByText(footer)).not.toBeInTheDocument()
+    );
+    expect(
+        screen.queryByText(/Please note that your contracts for/)
+    ).not.toBeInTheDocument();
+}
+
 describe('PortfolioManagement component', () => {
+    beforeEach(() => {
+        mock = mockUseSF();
+        localStorage.removeItem(dismissalKey);
+    });
+
+    afterEach(() => {
+        localStorage.removeItem(dismissalKey);
+    });
+
     it('should render PortfolioManagement', async () => {
         await waitFor(() =>
             render(<Default />, {
@@ -36,79 +99,27 @@ describe('PortfolioManagement component', () => {
     });
 
     it('should show delisting disclaimer if a user has active contracts in currency being delisted', async () => {
-        await waitFor(() =>
-            render(<ConnectedToWallet />, {
-                apolloMocks: Default.parameters?.apolloClient.mocks,
-                preloadedState: preloadedBalance,
-            })
-        );
-        await waitFor(() => {
-            expect(
-                screen.getByText(
-                    'Please note that your contracts for USDC will be delisted at maturity on Secured Finance.'
-                )
-            ).toBeInTheDocument();
-        });
+        await renderConnected();
+        expect(screen.getByText(usdcWarning)).toBeInTheDocument();
     });
 
     it('should not show delisting disclaimer if user has previously closed the disclaimer', async () => {
-        localStorage.setItem('DELISTED_CURRENCIES_KEY', 'USDC');
-        await waitFor(() =>
-            render(<ConnectedToWallet />, {
-                apolloMocks: Default.parameters?.apolloClient.mocks,
-                preloadedState: preloadedBalance,
-            })
-        );
-        await waitFor(() => {
-            expect(
-                screen.queryByText(
-                    'Please note that your contracts for USDC will be delisted at maturity on Secured Finance.'
-                )
-            ).not.toBeInTheDocument();
-        });
+        localStorage.setItem(dismissalKey, 'USDC');
+        await renderConnected();
+        expect(screen.queryByText(usdcWarning)).not.toBeInTheDocument();
     });
 
     it('should not show delisting disclaimer if no currency is being delisted', async () => {
-        jest.spyOn(mock, 'currencyExists').mockResolvedValue(true);
-        await waitFor(() =>
-            render(<ConnectedToWallet />, {
-                apolloMocks: Default.parameters?.apolloClient.mocks,
-                preloadedState: preloadedBalance,
-            })
-        );
-
-        await waitFor(() => {
-            expect(
-                screen.queryByText(
-                    'Please note that your contracts for USDC will be delisted at maturity on Secured Finance.'
-                )
-            ).not.toBeInTheDocument();
-        });
+        await refreshDelisting();
+        expect(screen.queryByText(usdcWarning)).not.toBeInTheDocument();
     });
 
     it('should not show delisting disclaimer if user does not have active contracts in currency being delisted', async () => {
-        jest.spyOn(mock, 'currencyExists').mockImplementation(
-            (currency: Currency) => {
-                if (currency.symbol === CurrencySymbol.WBTC) {
-                    return Promise.resolve(false);
-                } else {
-                    return Promise.resolve(true);
-                }
-            }
-        );
-        await waitFor(() =>
-            render(<ConnectedToWallet />, {
-                apolloMocks: Default.parameters?.apolloClient.mocks,
-                preloadedState: preloadedBalance,
-            })
-        );
-
-        await waitFor(() => {
-            expect(
-                screen.queryByText(
-                    'Please note that your contracts for WBTC will be delisted at maturity on Secured Finance.'
-                )
-            ).not.toBeInTheDocument();
-        });
+        await refreshDelisting(CurrencySymbol.WBTC);
+        expect(
+            screen.queryByText(
+                'Please note that your contracts for WBTC will be delisted at maturity on Secured Finance.'
+            )
+        ).not.toBeInTheDocument();
     });
 });
