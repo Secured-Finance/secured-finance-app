@@ -6,9 +6,10 @@ import {
     dec22Fixture,
     mar23Fixture,
     maturitiesMockFromContract,
-    tradesWFIL,
-    wfilBytes32,
+    tradesUSDC,
+    usdcBytes32,
 } from 'src/stories/mocks/fixtures';
+import { initialStore } from 'src/stories/mocks/mockStore';
 import { mockUseSF } from 'src/stories/mocks/useSFMock';
 import {
     act,
@@ -18,7 +19,7 @@ import {
     waitFor,
     within,
 } from 'src/test-utils.js';
-import { ButtonEvents, ButtonProperties } from 'src/utils';
+import { ButtonEvents, ButtonProperties, CurrencySymbol } from 'src/utils';
 
 import * as stories from './AdvancedLending.stories';
 
@@ -163,9 +164,9 @@ describe('Advanced Lending top bar', () => {
 
     // Only the last trade is supplied at the graph hook boundary. The 24h
     // history is a separate query and must not supply the last price.
-    const renderMarket = async (trades: typeof tradesWFIL) => {
+    const renderMarket = async (trades: typeof tradesUSDC) => {
         const latest = jest.fn<
-            { data: typeof tradesWFIL; loading: boolean },
+            { data: typeof tradesUSDC; loading: boolean },
             [unknown]
         >(() => ({ data: trades, loading: false }));
         graph.useGraphClientHook.mockImplementation((...args: unknown[]) => {
@@ -176,6 +177,14 @@ describe('Advanced Lending top bar', () => {
             return readGraph(...args);
         });
         render(<Default />, {
+            preloadedState: {
+                ...initialStore,
+                landingOrderForm: {
+                    ...initialStore.landingOrderForm,
+                    currency: CurrencySymbol.USDC,
+                    maturity: dec22Fixture.toNumber(),
+                },
+            },
             apolloMocks: Default.parameters?.apolloClient.mocks,
         });
         expect(
@@ -184,7 +193,7 @@ describe('Advanced Lending top bar', () => {
         await waitFor(() =>
             expect(latest).toHaveBeenLastCalledWith(
                 expect.objectContaining({
-                    currency: wfilBytes32,
+                    currency: usdcBytes32,
                     maturity: dec22Fixture.toNumber(),
                     from: -1,
                 })
@@ -194,7 +203,7 @@ describe('Advanced Lending top bar', () => {
     };
 
     it('shows the last execution separately from the market price', async () => {
-        const last = await renderMarket([tradesWFIL[0]]);
+        const last = await renderMarket([tradesUSDC[0]]);
         expect(last.getByText('80.00')).toBeInTheDocument();
         expect(
             screen.getByText('Mark Price').nextElementSibling
@@ -208,10 +217,10 @@ describe('Advanced Lending top bar', () => {
             const rows: ReturnType<typeof maturitiesMockFromContract> = markets;
             const selected = rows.find(
                 row =>
-                    row.ccy === wfilBytes32 &&
+                    row.ccy === usdcBytes32 &&
                     row.maturity === BigInt(dec22Fixture.toString())
             );
-            if (!selected) throw new Error('Missing WFIL December fixture');
+            if (!selected) throw new Error('Missing USDC December fixture');
             selected.marketUnitPrice = BigInt(0);
             return markets;
         });
