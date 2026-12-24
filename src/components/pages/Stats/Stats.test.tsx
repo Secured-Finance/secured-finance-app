@@ -1,7 +1,7 @@
 import { composeStories } from '@storybook/react';
 import { preloadedBalance } from 'src/stories/mocks/fixtures';
 import { mockUseSF } from 'src/stories/mocks/useSFMock';
-import { render, screen, waitFor } from 'src/test-utils.js';
+import { render, screen, waitFor, within } from 'src/test-utils.js';
 import * as stories from './Stats.stories';
 
 const { Default, ConnectedToWallet } = composeStories(stories);
@@ -50,30 +50,39 @@ describe('MarketDashboard Component', () => {
         await renderDefault();
     });
 
-    it.skip('should render the total users', async () => {
+    it('should render the total users', async () => {
         await renderDefault();
-        await waitFor(
-            async () =>
-                expect(await screen.findByText('12.15K')).toBeInTheDocument(),
-            {
-                timeout: 8000,
-            }
-        );
+        const users = screen.getByRole('gridcell', { name: /Total Users/ });
+        // The story returns 12,145 users and the counter animates for two seconds.
+        expect(
+            await within(users).findByText('12.15K', {}, { timeout: 6000 })
+        ).toBeInTheDocument();
     }, 8000);
 
-    it.skip('should show the yield curves', async () => {
+    it('should show the yield curves', async () => {
         await renderDefault();
-        const yieldCurves = await screen.findAllByTestId('curve-chip');
-        expect(yieldCurves).toHaveLength(4);
+        await waitFor(
+            () => {
+                const chips = screen.getAllByTestId('curve-chip');
+                expect(chips).toHaveLength(4);
+                expect(chips.map(chip => chip.textContent).sort()).toEqual([
+                    'ETH',
+                    'USDC',
+                    'WBTC',
+                    'WFIL',
+                ]);
+            },
+            { timeout: 3000 }
+        );
     });
 
-    it.skip('should render the collateral widget when connected', async () => {
+    it('should render the collateral widget when connected', async () => {
         await renderConnected();
-        const collateralWidget = await screen.findByText(
-            'Collateral Utilization'
-        );
-        expect(collateralWidget).toBeInTheDocument();
-    }, 10000); //TODO: TEST THROWS TIMEOUT EXCEEDED WARNING ON GITHUB ACTIONS
+        expect(
+            await screen.findByText('My Collateral', {}, { timeout: 3000 })
+        ).toBeInTheDocument();
+        expect(screen.getByText('Collateral Utilization')).toBeInTheDocument();
+    }, 10000);
 
     it('should show delisting disclaimer if a currency is being delisted', async () => {
         await renderDefault();
