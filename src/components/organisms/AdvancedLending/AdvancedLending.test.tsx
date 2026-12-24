@@ -1,16 +1,25 @@
 import * as analytics from '@amplitude/analytics-browser';
 import { composeStories } from '@storybook/react';
 import userEvent from '@testing-library/user-event';
+import { setMaturity } from 'src/store/landingOrderForm';
 import {
-    emptyTransaction,
-    mockDailyVolumes,
-    mockFilteredUserOrderHistory,
-    mockFilteredUserTransactionHistory,
-    mockTrades,
-} from 'src/stories/mocks/queries';
+    dec22Fixture,
+    mar23Fixture,
+    maturitiesMockFromContract,
+    tradesUSDC,
+    usdcBytes32,
+} from 'src/stories/mocks/fixtures';
+import { initialStore } from 'src/stories/mocks/mockStore';
 import { mockUseSF } from 'src/stories/mocks/useSFMock';
-import { fireEvent, render, screen, waitFor } from 'src/test-utils.js';
-import { ButtonEvents, ButtonProperties } from 'src/utils';
+import {
+    act,
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+    within,
+} from 'src/test-utils.js';
+import { ButtonEvents, ButtonProperties, CurrencySymbol } from 'src/utils';
 
 import * as stories from './AdvancedLending.stories';
 
@@ -19,6 +28,212 @@ const { Default, ConnectedToWallet, Delisted, OpenOrdersConnectedToWallet } =
 
 const mockSecuredFinance = mockUseSF();
 jest.mock('src/hooks/useSecuredFinance', () => () => mockSecuredFinance);
+
+jest.mock('src/hooks/useGraphClientHook', () => ({
+    useGraphClientHook: jest.fn(
+        jest.requireActual('src/hooks/useGraphClientHook').useGraphClientHook
+    ),
+}));
+
+describe('Advanced Lending selected market and orderbook depth', () => {
+    beforeEach(() => {
+        mockSecuredFinance.getBorrowOrderBook.mockClear();
+        mockSecuredFinance.getLendOrderBook.mockClear();
+        render(<Default />, {
+            apolloMocks: Default.parameters?.apolloClient.mocks,
+        });
+    });
+
+    it('displays the selected maturity as a date', async () => {
+        const btn = await screen.findAllByRole('button', {
+            name: 'WFIL-DEC2022',
+        });
+        expect(btn[0]).toBeInTheDocument();
+        expect(
+            await screen.findByText('Maturity Dec 1, 2022')
+        ).toBeInTheDocument();
+    });
+
+    const expectDepth = async (depth: number) => {
+        await waitFor(() => {
+            for (const fetchOrders of [
+                mockSecuredFinance.getBorrowOrderBook,
+                mockSecuredFinance.getLendOrderBook,
+            ]) {
+                expect(fetchOrders).toHaveBeenLastCalledWith(
+                    expect.anything(),
+                    dec22Fixture.toNumber(),
+                    expect.anything(),
+                    depth
+                );
+            }
+        });
+    };
+
+    it('doubles the requested depth when switching to lend only', async () => {
+        await expectDepth(15);
+        expect(await screen.findAllByTestId('buyOrders-row')).toHaveLength(6);
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Show Only Lend Orders' })
+        );
+        await expectDepth(30);
+        await waitFor(() =>
+            expect(screen.getAllByTestId('sellOrders-row')).toHaveLength(12)
+        );
+        expect(screen.queryAllByTestId('buyOrders-row')).toHaveLength(0);
+    });
+
+    it('requests 100 times the depth for aggregation 1 instead of 0.01', async () => {
+        await expectDepth(15);
+        fireEvent.click(await screen.findByRole('button', { name: '0.01' }));
+        fireEvent.click(await screen.findByRole('menuitem', { name: '1' }));
+        await expectDepth(1500);
+        expect(
+            await screen.findByRole('button', { name: '1' })
+        ).toBeInTheDocument();
+    });
+});
+
+it('replaces displayed borrow prices when the maturity changes', async () => {
+    const fetchBorrowOrders = mockSecuredFinance.getBorrowOrderBook;
+    const defaultBorrowOrders = fetchBorrowOrders.getMockImplementation();
+    if (!defaultBorrowOrders) {
+        throw new Error('getBorrowOrderBook mock implementation is missing');
+    }
+
+    fetchBorrowOrders.mockImplementation(async (...args) => {
+        const book = await defaultBorrowOrders(...args);
+        if (args[1] !== mar23Fixture.toNumber()) {
+            return book;
+        }
+
+        return {
+            ...book,
+            unitPrices: book.unitPrices.map(price =>
+                price === BigInt(0) ? price : price + BigInt(20)
+            ),
+        };
+    });
+
+    const displayedBorrowPrices = () =>
+        screen
+            .queryAllByTestId('buyOrders-row')
+            .map(row => row.children[0].textContent);
+
+    try {
+        const { store } = render(<Default />, {
+            apolloMocks: Default.parameters?.apolloClient.mocks,
+        });
+
+        await waitFor(() => {
+            expect(displayedBorrowPrices()).toContain('96.90');
+            expect(displayedBorrowPrices()).not.toContain('97.10');
+        });
+
+        expect(store.getState().landingOrderForm.maturity).toBe(
+            dec22Fixture.toNumber()
+        );
+        act(() => {
+            store.dispatch(setMaturity(mar23Fixture.toNumber()));
+        });
+
+        expect(
+            await screen.findByText('Maturity Mar 1, 2023')
+        ).toBeInTheDocument();
+        await waitFor(() => {
+            expect(displayedBorrowPrices()).toContain('97.10');
+            expect(displayedBorrowPrices()).not.toContain('96.90');
+        });
+    } finally {
+        fetchBorrowOrders.mockImplementation(defaultBorrowOrders);
+    }
+});
+
+describe('Advanced Lending top bar', () => {
+    const graph = jest.requireMock('src/hooks/useGraphClientHook');
+    const { useGraphClientHook: readGraph } = jest.requireActual(
+        'src/hooks/useGraphClientHook'
+    );
+    const details = mockSecuredFinance.getOrderBookDetails;
+    const originalDetails = details.getMockImplementation();
+
+    afterEach(() => {
+        graph.useGraphClientHook.mockImplementation(readGraph);
+        if (originalDetails) details.mockImplementation(originalDetails);
+    });
+
+    // Only the last trade is supplied at the graph hook boundary. The 24h
+    // history is a separate query and must not supply the last price.
+    const renderMarket = async (trades: typeof tradesUSDC) => {
+        const latest = jest.fn<
+            { data: typeof tradesUSDC; loading: boolean },
+            [unknown]
+        >(() => ({ data: trades, loading: false }));
+        graph.useGraphClientHook.mockImplementation((...args: unknown[]) => {
+            const [variables, , entity, skip] = args;
+            if (entity === 'lastTransaction') {
+                return skip ? { data: undefined } : latest(variables);
+            }
+            return readGraph(...args);
+        });
+        render(<Default />, {
+            preloadedState: {
+                ...initialStore,
+                landingOrderForm: {
+                    ...initialStore.landingOrderForm,
+                    currency: CurrencySymbol.USDC,
+                    maturity: dec22Fixture.toNumber(),
+                },
+            },
+            apolloMocks: Default.parameters?.apolloClient.mocks,
+        });
+        expect(
+            await screen.findByText('Maturity Dec 1, 2022')
+        ).toBeInTheDocument();
+        await waitFor(() =>
+            expect(latest).toHaveBeenLastCalledWith(
+                expect.objectContaining({
+                    currency: usdcBytes32,
+                    maturity: dec22Fixture.toNumber(),
+                    from: -1,
+                })
+            )
+        );
+        // The active trades table also has a Mark Price header.
+        const lastPrice = screen.getByRole('region', { name: 'Last Price' });
+        const priceGroup = lastPrice.parentElement?.parentElement;
+        if (!priceGroup) throw new Error('Missing top bar price group');
+        return {
+            last: within(lastPrice),
+            mark: within(priceGroup).getByText('Mark Price').nextElementSibling,
+        };
+    };
+
+    it('shows the last execution separately from the market price', async () => {
+        const { last, mark } = await renderMarket([tradesUSDC[0]]);
+        expect(last.getByText('80.00')).toBeInTheDocument();
+        expect(mark).toHaveTextContent(/^98\.01$/);
+    });
+
+    it('falls back to the opening mark without inventing a last trade', async () => {
+        if (!originalDetails) throw new Error('Missing market fixture');
+        details.mockImplementation(async () => {
+            const markets = await originalDetails();
+            const rows: ReturnType<typeof maturitiesMockFromContract> = markets;
+            const selected = rows.find(
+                row =>
+                    row.ccy === usdcBytes32 &&
+                    row.maturity === BigInt(dec22Fixture.toString())
+            );
+            if (!selected) throw new Error('Missing USDC December fixture');
+            selected.marketUnitPrice = BigInt(0);
+            return markets;
+        });
+        const { last, mark } = await renderMarket([]);
+        expect(mark).toHaveTextContent(/^97\.10$/);
+        expect(last.getByText('--.--')).toBeInTheDocument();
+    });
+});
 
 describe.skip('Advanced Lending Component', () => {
     it.skip('should convert the amount to new currency and track CURRENCY_CHANGE when the user change the currency', async () => {
@@ -76,41 +291,6 @@ describe.skip('Advanced Lending Component', () => {
         });
     });
 
-    it('should display the last trades in the top bar', async () => {
-        render(<Default />, {
-            apolloMocks: mockTrades,
-        });
-
-        expect(screen.getByText('Maturity Dec 1, 2022')).toBeInTheDocument();
-
-        expect(screen.getByText('Mark Price')).toBeInTheDocument();
-        expect(screen.getAllByText('--.-- (--.--%)')[0]).toBeInTheDocument();
-
-        expect(screen.getByText('Last Price')).toBeInTheDocument();
-        expect(screen.getAllByText('0.00 (0.00%)')[0]).toBeInTheDocument();
-    });
-
-    it('should display the opening unit price as the only trade if there is no last trades', async () => {
-        await waitFor(() =>
-            render(<Default />, {
-                apolloMocks: [
-                    ...(emptyTransaction as never),
-                    ...mockDailyVolumes,
-                    ...mockFilteredUserOrderHistory,
-                    ...mockFilteredUserTransactionHistory,
-                ],
-            })
-        );
-
-        expect(screen.getByText('Maturity Dec 1, 2022')).toBeInTheDocument();
-
-        expect(screen.getByText('Mark Price')).toBeInTheDocument();
-        expect(screen.getAllByText('--.-- (--.--%)')[0]).toBeInTheDocument();
-
-        expect(screen.getByText('Last Price')).toBeInTheDocument();
-        expect(screen.getAllByText('0.00 (0.00%)')[1]).toBeInTheDocument();
-    });
-
     it('should only show the orders of the user related to orderbook', async () => {
         await waitFor(() =>
             render(<ConnectedToWallet />, {
@@ -150,83 +330,9 @@ describe.skip('Advanced Lending Component', () => {
         );
         expect(tooltip).toBeInTheDocument();
     });
-
-    describe('Dynamic orderbook depth', () => {
-        it('should retrieve more data when the user select only one side of the orderbook', async () => {
-            await waitFor(() =>
-                render(<Default />, {
-                    apolloMocks: Default.parameters?.apolloClient.mocks,
-                })
-            );
-            expect(
-                mockSecuredFinance.getBorrowOrderBook
-            ).toHaveBeenLastCalledWith(
-                expect.anything(),
-                expect.anything(),
-                expect.anything(),
-                15
-            );
-
-            await waitFor(() =>
-                fireEvent.click(
-                    screen.getByRole('button', {
-                        name: 'Show Only Lend Orders',
-                    })
-                )
-            );
-            expect(
-                mockSecuredFinance.getBorrowOrderBook
-            ).toHaveBeenLastCalledWith(
-                expect.anything(),
-                expect.anything(),
-                expect.anything(),
-                30
-            );
-        });
-
-        it.skip('should retrieve more data when the user select a aggregation factor', async () => {
-            await waitFor(() =>
-                render(<Default />, {
-                    apolloMocks: Default.parameters?.apolloClient.mocks,
-                })
-            );
-            expect(
-                mockSecuredFinance.getLendOrderBook
-            ).toHaveBeenLastCalledWith(
-                expect.anything(),
-                expect.anything(),
-                expect.anything(),
-                15
-            );
-            await waitFor(() => {
-                fireEvent.click(screen.getByRole('button', { name: '0.01' }));
-                fireEvent.click(screen.getByRole('menuitem', { name: '1' }));
-            });
-            await waitFor(() =>
-                expect(
-                    mockSecuredFinance.getLendOrderBook
-                ).toHaveBeenLastCalledWith(
-                    expect.anything(),
-                    expect.anything(),
-                    expect.anything(),
-                    1500
-                )
-            );
-        });
-    });
 });
 
 describe.skip('Advance Lending with Itayose', () => {
-    it('should show the maturity as a date for the selected maturity', async () => {
-        render(<Default />, {
-            apolloMocks: Default.parameters?.apolloClient.mocks,
-        });
-        const btn = await screen.findAllByRole('button', {
-            name: 'WFIL-DEC2022',
-        });
-        expect(btn[0]).toBeInTheDocument();
-    });
-
     it('should not display disclaimer if no currency is being delisted', () => {
         render(<Default />, {
             apolloMocks: Default.parameters?.apolloClient.mocks,
@@ -261,32 +367,4 @@ describe.skip('Advance Lending with Itayose', () => {
             ).not.toBeInTheDocument()
         );
     }, 8000);
-
-    it.skip('should retrieve more data when the user select only one side of the orderbook', async () => {
-        await waitFor(() =>
-            render(<Default />, {
-                apolloMocks: Default.parameters?.apolloClient.mocks,
-            })
-        );
-        expect(mockSecuredFinance.getBorrowOrderBook).toHaveBeenLastCalledWith(
-            expect.anything(),
-            expect.anything(),
-            expect.anything(),
-            15
-        );
-
-        await waitFor(() =>
-            fireEvent.click(
-                screen.getByRole('button', {
-                    name: 'Show Only Lend Orders',
-                })
-            )
-        );
-        expect(mockSecuredFinance.getBorrowOrderBook).toHaveBeenLastCalledWith(
-            expect.anything(),
-            expect.anything(),
-            expect.anything(),
-            30
-        );
-    });
 });
