@@ -1,7 +1,7 @@
 import * as analytics from '@amplitude/analytics-browser';
 import { composeStories } from '@storybook/react';
 import userEvent from '@testing-library/user-event';
-import { dec22Fixture } from 'src/stories/mocks/fixtures';
+import { dec22Fixture, mar23Fixture } from 'src/stories/mocks/fixtures';
 import {
     emptyTransaction,
     mockDailyVolumes,
@@ -78,6 +78,58 @@ describe('Advanced Lending selected market and orderbook depth', () => {
             await screen.findByRole('button', { name: '1' })
         ).toBeInTheDocument();
     });
+});
+
+it('replaces displayed borrow prices when the maturity changes', async () => {
+    const fetchBorrowOrders = mockSecuredFinance.getBorrowOrderBook;
+    const defaultBorrowOrders = fetchBorrowOrders.getMockImplementation()!;
+
+    fetchBorrowOrders.mockImplementation(async (...args) => {
+        const book = await defaultBorrowOrders(...args);
+        if (args[1] !== mar23Fixture.toNumber()) {
+            return book;
+        }
+
+        return {
+            ...book,
+            unitPrices: book.unitPrices.map(price =>
+                price === BigInt(0) ? price : price + BigInt(20)
+            ),
+        };
+    });
+
+    const displayedBorrowPrices = () =>
+        screen
+            .queryAllByTestId('buyOrders-row')
+            .map(row => row.children[0].textContent);
+
+    try {
+        render(<Default />, {
+            apolloMocks: Default.parameters?.apolloClient.mocks,
+        });
+
+        await waitFor(() => {
+            expect(displayedBorrowPrices()).toContain('96.90');
+            expect(displayedBorrowPrices()).not.toContain('97.10');
+        });
+
+        fireEvent.click(
+            await screen.findByRole('button', { name: 'WFIL-DEC2022' })
+        );
+        fireEvent.click(
+            await screen.findByRole('row', { name: /WFIL-MAR2023/ })
+        );
+
+        expect(
+            await screen.findByText('Maturity Mar 1, 2023')
+        ).toBeInTheDocument();
+        await waitFor(() => {
+            expect(displayedBorrowPrices()).toContain('97.10');
+            expect(displayedBorrowPrices()).not.toContain('96.90');
+        });
+    } finally {
+        fetchBorrowOrders.mockImplementation(defaultBorrowOrders);
+    }
 });
 
 describe.skip('Advanced Lending Component', () => {
