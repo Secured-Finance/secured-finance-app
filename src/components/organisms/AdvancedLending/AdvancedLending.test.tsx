@@ -2,16 +2,22 @@ import * as analytics from '@amplitude/analytics-browser';
 import { composeStories } from '@storybook/react';
 import userEvent from '@testing-library/user-event';
 import { setMaturity } from 'src/store/landingOrderForm';
-import { dec22Fixture, mar23Fixture } from 'src/stories/mocks/fixtures';
 import {
-    emptyTransaction,
-    mockDailyVolumes,
-    mockFilteredUserOrderHistory,
-    mockFilteredUserTransactionHistory,
-    mockTrades,
-} from 'src/stories/mocks/queries';
+    dec22Fixture,
+    mar23Fixture,
+    maturitiesMockFromContract,
+    tradesWFIL,
+    wfilBytes32,
+} from 'src/stories/mocks/fixtures';
 import { mockUseSF } from 'src/stories/mocks/useSFMock';
-import { act, fireEvent, render, screen, waitFor } from 'src/test-utils.js';
+import {
+    act,
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+    within,
+} from 'src/test-utils.js';
 import { ButtonEvents, ButtonProperties } from 'src/utils';
 
 import * as stories from './AdvancedLending.stories';
@@ -21,6 +27,12 @@ const { Default, ConnectedToWallet, Delisted, OpenOrdersConnectedToWallet } =
 
 const mockSecuredFinance = mockUseSF();
 jest.mock('src/hooks/useSecuredFinance', () => () => mockSecuredFinance);
+
+jest.mock('src/hooks/useGraphClientHook', () => ({
+    useGraphClientHook: jest.fn(
+        jest.requireActual('src/hooks/useGraphClientHook').useGraphClientHook
+    ),
+}));
 
 describe('Advanced Lending selected market and orderbook depth', () => {
     beforeEach(() => {
@@ -136,6 +148,81 @@ it('replaces displayed borrow prices when the maturity changes', async () => {
     }
 });
 
+describe('Advanced Lending top bar', () => {
+    const graph = jest.requireMock('src/hooks/useGraphClientHook');
+    const { useGraphClientHook: readGraph } = jest.requireActual(
+        'src/hooks/useGraphClientHook'
+    );
+    const details = mockSecuredFinance.getOrderBookDetails;
+    const originalDetails = details.getMockImplementation();
+
+    afterEach(() => {
+        graph.useGraphClientHook.mockImplementation(readGraph);
+        if (originalDetails) details.mockImplementation(originalDetails);
+    });
+
+    // Only the last trade is supplied at the graph hook boundary. The 24h
+    // history is a separate query and must not supply the last price.
+    const renderMarket = async (trades: typeof tradesWFIL) => {
+        const latest = jest.fn<
+            { data: typeof tradesWFIL; loading: boolean },
+            [unknown]
+        >(() => ({ data: trades, loading: false }));
+        graph.useGraphClientHook.mockImplementation((...args: unknown[]) => {
+            const [variables, , entity, skip] = args;
+            if (entity === 'lastTransaction') {
+                return skip ? { data: undefined } : latest(variables);
+            }
+            return readGraph(...args);
+        });
+        render(<Default />, {
+            apolloMocks: Default.parameters?.apolloClient.mocks,
+        });
+        expect(
+            await screen.findByText('Maturity Dec 1, 2022')
+        ).toBeInTheDocument();
+        await waitFor(() =>
+            expect(latest).toHaveBeenLastCalledWith(
+                expect.objectContaining({
+                    currency: wfilBytes32,
+                    maturity: dec22Fixture.toNumber(),
+                    from: -1,
+                })
+            )
+        );
+        return within(screen.getByRole('region', { name: 'Last Price' }));
+    };
+
+    it('shows the last execution separately from the market price', async () => {
+        const last = await renderMarket([tradesWFIL[0]]);
+        expect(last.getByText('80.00')).toBeInTheDocument();
+        expect(
+            screen.getByText('Mark Price').nextElementSibling
+        ).toHaveTextContent(/^98\.01$/);
+    });
+
+    it('falls back to the opening mark without inventing a last trade', async () => {
+        if (!originalDetails) throw new Error('Missing market fixture');
+        details.mockImplementation(async () => {
+            const markets = await originalDetails();
+            const rows: ReturnType<typeof maturitiesMockFromContract> = markets;
+            const selected = rows.find(
+                row =>
+                    row.ccy === wfilBytes32 &&
+                    row.maturity === BigInt(dec22Fixture.toString())
+            );
+            if (!selected) throw new Error('Missing WFIL December fixture');
+            selected.marketUnitPrice = BigInt(0);
+            return markets;
+        });
+        const last = await renderMarket([]);
+        expect(
+            screen.getByText('Mark Price').nextElementSibling
+        ).toHaveTextContent(/^97\.10$/);
+        expect(last.getByText('--.--')).toBeInTheDocument();
+    });
+});
+
 describe.skip('Advanced Lending Component', () => {
     it.skip('should convert the amount to new currency and track CURRENCY_CHANGE when the user change the currency', async () => {
         const track = jest.spyOn(analytics, 'track');
@@ -190,41 +277,6 @@ describe.skip('Advanced Lending Component', () => {
                 '1'
             );
         });
-    });
-
-    it('should display the last trades in the top bar', async () => {
-        render(<Default />, {
-            apolloMocks: mockTrades,
-        });
-
-        expect(screen.getByText('Maturity Dec 1, 2022')).toBeInTheDocument();
-
-        expect(screen.getByText('Mark Price')).toBeInTheDocument();
-        expect(screen.getAllByText('--.-- (--.--%)')[0]).toBeInTheDocument();
-
-        expect(screen.getByText('Last Price')).toBeInTheDocument();
-        expect(screen.getAllByText('0.00 (0.00%)')[0]).toBeInTheDocument();
-    });
-
-    it('should display the opening unit price as the only trade if there is no last trades', async () => {
-        await waitFor(() =>
-            render(<Default />, {
-                apolloMocks: [
-                    ...(emptyTransaction as never),
-                    ...mockDailyVolumes,
-                    ...mockFilteredUserOrderHistory,
-                    ...mockFilteredUserTransactionHistory,
-                ],
-            })
-        );
-
-        expect(screen.getByText('Maturity Dec 1, 2022')).toBeInTheDocument();
-
-        expect(screen.getByText('Mark Price')).toBeInTheDocument();
-        expect(screen.getAllByText('--.-- (--.--%)')[0]).toBeInTheDocument();
-
-        expect(screen.getByText('Last Price')).toBeInTheDocument();
-        expect(screen.getAllByText('0.00 (0.00%)')[1]).toBeInTheDocument();
     });
 
     it('should only show the orders of the user related to orderbook', async () => {
