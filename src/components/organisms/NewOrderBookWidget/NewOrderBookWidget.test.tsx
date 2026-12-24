@@ -5,13 +5,172 @@ import * as stories from './NewOrderBookWidget.stories';
 
 const { Default, Loading, Bitcoin, Itayose } = composeStories(stories);
 
-describe.skip('NewOrderBookWidget Component', () => {
+describe('NewOrderBookWidget rendering and filters', () => {
     it('should render two tables', () => {
         render(<Default />);
         expect(screen.getByTestId('buyOrders')).toBeInTheDocument();
         expect(screen.getByTestId('sellOrders')).toBeInTheDocument();
     });
 
+    it('should display the spinner when loading', () => {
+        render(<Loading />);
+        expect(
+            screen.getByRole('alertdialog', { name: 'Loading' })
+        ).toBeInTheDocument();
+    });
+
+    describe('Orderbook data', () => {
+        it('should display the correct number of rows', () => {
+            render(<Default />);
+            expect(screen.getAllByTestId('buyOrders-row')).toHaveLength(6);
+            expect(screen.getAllByTestId('sellOrders-row')).toHaveLength(6);
+        });
+
+        it('should sort the rows by price', () => {
+            render(<Default />);
+            const buyRows = screen.getAllByTestId('buyOrders-row');
+            const sellRows = screen.getAllByTestId('sellOrders-row');
+            const buyPrices = buyRows.map(row => row.children[0].textContent);
+            const sellPrices = sellRows.map(row => row.children[0].textContent);
+            expect(buyPrices).toEqual([
+                '\xa0', // this is a non-breaking space
+                '98.50',
+                '97.00',
+                '95.00',
+                '94.75',
+                '94.00',
+            ]);
+            expect(sellPrices).toEqual([
+                '92.00',
+                '91.10',
+                '90.50',
+                '90.10',
+                '89.80',
+                '89.60',
+            ]);
+        });
+    });
+
+    describe('Visibility toggles', () => {
+        const getButton = (name: string) =>
+            screen.getByRole('button', { name });
+        const prices = (side: string) =>
+            screen
+                .queryAllByTestId(side + '-row')
+                .map(row => row.children[0].textContent);
+
+        it('should render three toggle buttons', () => {
+            render(<Default />);
+            expect(getButton('Show All Orders')).toBeInTheDocument();
+            expect(getButton('Show Only Lend Orders')).toBeInTheDocument();
+            expect(getButton('Show Only Borrow Orders')).toBeInTheDocument();
+        });
+
+        it('should render the Show All Orders button as active by default', () => {
+            render(<Default />);
+            expect(getButton('Show All Orders')).toHaveClass('bg-neutral-700');
+            expect(getButton('Show Only Lend Orders')).not.toHaveClass(
+                'bg-neutral-700'
+            );
+            expect(getButton('Show Only Borrow Orders')).not.toHaveClass(
+                'bg-neutral-700'
+            );
+        });
+
+        it('should call onFilterChange when a button is clicked', () => {
+            const onFilterChange = jest.fn();
+            render(<Default onFilterChange={onFilterChange} />);
+            expect(onFilterChange).toHaveBeenCalledWith({
+                showBorrow: true,
+                showLend: true,
+            });
+            fireEvent.click(getButton('Show Only Lend Orders'));
+            expect(onFilterChange).toHaveBeenLastCalledWith({
+                showBorrow: false,
+                showLend: true,
+            });
+            expect(onFilterChange).toHaveBeenCalledTimes(2);
+            fireEvent.click(getButton('Show Only Borrow Orders'));
+            expect(onFilterChange).toHaveBeenLastCalledWith({
+                showBorrow: true,
+                showLend: false,
+            });
+            fireEvent.click(getButton('Show All Orders'));
+            expect(onFilterChange).toHaveBeenLastCalledWith({
+                showBorrow: true,
+                showLend: true,
+            });
+            expect(onFilterChange).toHaveBeenCalledTimes(4);
+        });
+
+        it('should show a different number of rows when a button is clicked', () => {
+            render(<Bitcoin />);
+            const initialBorrow = prices('buyOrders');
+            const initialLend = prices('sellOrders');
+            expect(initialBorrow).not.toEqual(initialLend);
+            expect(screen.getAllByTestId('buyOrders-row')).toHaveLength(6);
+            expect(screen.getAllByTestId('sellOrders-row')).toHaveLength(6);
+            fireEvent.click(getButton('Show Only Lend Orders'));
+            expect(screen.queryAllByTestId('buyOrders-row')).toHaveLength(0);
+            expect(screen.getAllByTestId('sellOrders-row')).toHaveLength(12);
+            fireEvent.click(getButton('Show Only Borrow Orders'));
+            expect(screen.getAllByTestId('buyOrders-row')).toHaveLength(12);
+            expect(screen.queryAllByTestId('sellOrders-row')).toHaveLength(0);
+            fireEvent.click(getButton('Show All Orders'));
+            expect(screen.getAllByTestId('buyOrders-row')).toHaveLength(6);
+            expect(screen.getAllByTestId('sellOrders-row')).toHaveLength(6);
+            expect(prices('buyOrders')).toEqual(initialBorrow);
+            expect(prices('sellOrders')).toEqual(initialLend);
+        });
+
+        it('restores the original rows after switching sides and selecting Show All', () => {
+            render(<Default />);
+            const borrow = prices('buyOrders');
+            const lend = prices('sellOrders');
+            expect(borrow).toContain('94.00');
+            expect(lend).toContain('92.00');
+            fireEvent.click(getButton('Show Only Lend Orders'));
+            expect(prices('buyOrders')).toEqual([]);
+            expect(prices('sellOrders')).toEqual(lend);
+            expect(getButton('Show Only Lend Orders')).toHaveClass(
+                'bg-neutral-700'
+            );
+            expect(getButton('Show All Orders')).not.toHaveClass(
+                'bg-neutral-700'
+            );
+            expect(getButton('Show Only Borrow Orders')).not.toHaveClass(
+                'bg-neutral-700'
+            );
+            fireEvent.click(getButton('Show Only Borrow Orders'));
+            expect(prices('buyOrders')).toEqual(borrow);
+            expect(prices('sellOrders')).toEqual([]);
+            expect(getButton('Show Only Borrow Orders')).toHaveClass(
+                'bg-neutral-700'
+            );
+            expect(getButton('Show All Orders')).not.toHaveClass(
+                'bg-neutral-700'
+            );
+            expect(getButton('Show Only Lend Orders')).not.toHaveClass(
+                'bg-neutral-700'
+            );
+            fireEvent.click(getButton('Show All Orders'));
+            expect(prices('buyOrders')).toEqual(borrow);
+            expect(prices('sellOrders')).toEqual(lend);
+            expect(getButton('Show All Orders')).toHaveClass('bg-neutral-700');
+            expect(getButton('Show Only Lend Orders')).not.toHaveClass(
+                'bg-neutral-700'
+            );
+            expect(getButton('Show Only Borrow Orders')).not.toHaveClass(
+                'bg-neutral-700'
+            );
+        });
+    });
+});
+
+// SF-1591 tracks the remaining legacy expectations: colour bars, Mid Price (text and colour),
+// row click to the order form, delisting, aggregation, the Itayose tooltip,
+// ticker visibility and repeated button clicks.
+describe.skip('NewOrderBookWidget Component', () => {
     it('should render colorbar of correct length', () => {
         render(<Default />);
         const bars = screen.getAllByTestId('color-bar');
@@ -76,13 +235,6 @@ describe.skip('NewOrderBookWidget Component', () => {
         expect(store.getState().landingOrderForm.unitPrice).toEqual('94');
     });
 
-    it('should display the spinner when loading', () => {
-        render(<Loading />);
-        expect(
-            screen.getByRole('alertdialog', { name: 'Loading' })
-        ).toBeInTheDocument();
-    });
-
     // it('should display delisting disclaimer if currency is being delisted', () => {
     //     render(<Delisted />);
     //     expect(screen.getByText('WFIL will be delisted')).toBeInTheDocument();
@@ -107,27 +259,11 @@ describe.skip('NewOrderBookWidget Component', () => {
             screen.getByRole('button', { name });
 
         const expectToHaveRows = (name: string) =>
-            within(screen.getByTestId(name)).getAllByRole('row').length > 0;
+            expect(screen.getAllByTestId(`${name}-row`).length).toBeGreaterThan(
+                0
+            );
         const expectNotToHaveRows = (name: string) =>
-            within(screen.getByTestId(name)).queryAllByRole('row').length === 0;
-
-        it('should render three toggle buttons', () => {
-            render(<Default />);
-            expect(getButton('Show All Orders')).toBeInTheDocument();
-            expect(getButton('Show Only Lend Orders')).toBeInTheDocument();
-            expect(getButton('Show Only Borrow Orders')).toBeInTheDocument();
-        });
-
-        it('should render the Show All Orders button as active by default', () => {
-            render(<Default />);
-            expect(getButton('Show All Orders')).toHaveClass('bg-neutral-900');
-            expect(getButton('Show Only Lend Orders')).not.toHaveClass(
-                'bg-neutral-900'
-            );
-            expect(getButton('Show Only Borrow Orders')).not.toHaveClass(
-                'bg-neutral-900'
-            );
-        });
+            expect(screen.queryAllByTestId(`${name}-row`)).toHaveLength(0);
 
         it('should toggle showBorrow state when Borrow button is clicked', () => {
             render(<Default />);
@@ -225,66 +361,6 @@ describe.skip('NewOrderBookWidget Component', () => {
             expect(
                 screen.queryByTestId('current-market-price')
             ).not.toBeInTheDocument();
-        });
-
-        it('should call onFilterChange when a button is clicked', () => {
-            const onFilterChange = jest.fn();
-            render(<Default onFilterChange={onFilterChange} />);
-            expect(onFilterChange).not.toHaveBeenLastCalledWith({
-                showBorrow: false,
-                showLend: false,
-            });
-            fireEvent.click(getButton('Show Only Lend Orders'));
-            expect(onFilterChange).toHaveBeenLastCalledWith({
-                showBorrow: false,
-                showLend: true,
-                showTicker: false,
-            });
-            expect(onFilterChange).toHaveBeenCalledTimes(2);
-        });
-
-        it('should show a different number of rows when a button is clicked', () => {
-            render(<Bitcoin />);
-            expect(screen.getAllByTestId('buyOrders-row')).toHaveLength(12);
-            expect(screen.getAllByTestId('sellOrders-row')).toHaveLength(12);
-            fireEvent.click(getButton('Show Only Lend Orders'));
-            expect(screen.queryAllByTestId('buyOrders-row')).toHaveLength(0);
-            expect(screen.getAllByTestId('sellOrders-row')).toHaveLength(26);
-            fireEvent.click(getButton('Show Only Borrow Orders'));
-            expect(screen.getAllByTestId('buyOrders-row')).toHaveLength(26);
-            expect(screen.queryAllByTestId('sellOrders-row')).toHaveLength(0);
-        });
-    });
-
-    describe('Orderbook data', () => {
-        it('should display the correct number of rows', () => {
-            render(<Default />);
-            expect(screen.getAllByTestId('buyOrders-row')).toHaveLength(6);
-            expect(screen.getAllByTestId('sellOrders-row')).toHaveLength(6);
-        });
-
-        it('should sort the rows by price', () => {
-            render(<Default />);
-            const buyRows = screen.getAllByTestId('buyOrders-row');
-            const sellRows = screen.getAllByTestId('sellOrders-row');
-            const buyPrices = buyRows.map(row => row.children[0].textContent);
-            const sellPrices = sellRows.map(row => row.children[0].textContent);
-            expect(buyPrices).toEqual([
-                '\xa0', // this is a non-breaking space
-                '98.50',
-                '97.00',
-                '95.00',
-                '94.75',
-                '94.00',
-            ]);
-            expect(sellPrices).toEqual([
-                '92.00',
-                '91.10',
-                '90.50',
-                '90.10',
-                '89.80',
-                '89.60',
-            ]);
         });
     });
 
