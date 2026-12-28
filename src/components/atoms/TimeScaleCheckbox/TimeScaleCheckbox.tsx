@@ -5,12 +5,14 @@ import { TimeScaleCheckBoxSizes } from './types';
 export const TimeScaleCheckBox = ({
     isChecked = false,
     onChange,
+    onKeyDown,
     label,
     size = TimeScaleCheckBoxSizes.sm,
     disabled = false,
 }: {
     isChecked: boolean;
     onChange: (v: boolean) => void;
+    onKeyDown?: React.KeyboardEventHandler<HTMLInputElement>;
     label?: string;
     size?: TimeScaleCheckBoxSizes;
     disabled?: boolean;
@@ -36,6 +38,7 @@ export const TimeScaleCheckBox = ({
                     checked={isChecked}
                     disabled={disabled}
                     onChange={e => onChange(e.target.checked)}
+                    onKeyDown={onKeyDown}
                 />
                 <span
                     className={clsx(
