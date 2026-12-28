@@ -7,11 +7,12 @@ These rules apply to any AI that writes code, opens PRs, reviews or comments her
 | Who | Does | Never |
 |---|---|---|
 | Author's AI | Writes commits, fixes review findings, CI failures and merge conflicts on its own PR | Approves its own work, reviews its own commits |
-| Claude Code Review (GitHub App) | Bot review on each push | Pushes commits |
+| Claude Code Review (`claude-code-review.yml`) | The one bot review, on each push | Pushes commits, approves |
+| Claude PR Steward | Watches CI and conflicts, comments with suggested fixes (see `.claude/skills/steward/SKILL.md`) | Pushes to a human-authored PR unless the author asks, reviews in place of the workflow |
 | Author (human) | Signs off before asking for human review | |
 | Reviewer (human, may use their own AI) | Reviews against the ticket, approves | Reviews a commit their own AI wrote |
 
-The Claude PR Steward is off. Only a human approval counts.
+Only a human approval counts.
 
 ## Before the first commit
 
@@ -83,7 +84,8 @@ Work outside the ticket goes in a comment or a new ticket, not in a commit.
 ## Communication
 
 - Start every AI-written comment and PR description with `<Name>'s AI:`.
-- Don't post `@claude review` or ping other bots. The review App runs on each push.
+- Don't post `@claude review` or ping other bots. Claude Code Review runs on each push, and a Steward comment is not a review.
+- Don't ask the Steward to push your fixes. You make them.
 - Don't cite a bot review as approval. Keep "Bot reviewed" and "Human approved" separate.
 - After two bot rounds with no change in findings, stop and ask a human.
 - Keep the PR description to about 10 lines: checklist, test counts, open questions. Put longer evidence in a collapsed `<details>` block.
