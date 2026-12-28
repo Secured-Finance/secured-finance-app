@@ -1,10 +1,10 @@
-import { Currency } from '@secured-finance/sf-core';
+import { Currency, getUTCMonthYear } from '@secured-finance/sf-core';
 import { composeStories } from '@storybook/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { QueryKeys } from 'src/hooks/queries';
-import { preloadedBalance } from 'src/stories/mocks/fixtures';
+import { mar23Fixture, preloadedBalance } from 'src/stories/mocks/fixtures';
 import { mockUseSF } from 'src/stories/mocks/useSFMock';
-import { act, render, screen, waitFor } from 'src/test-utils.js';
+import { act, render, screen, waitFor, within } from 'src/test-utils.js';
 import { CurrencySymbol } from 'src/utils';
 import * as stories from './PortfolioManagement.stories';
 
@@ -53,11 +53,19 @@ async function renderConnected() {
     return client;
 }
 
+function expectUsdcPosition() {
+    const table = screen.getByTestId('active-trade-table');
+    const contract = `USDC-${getUTCMonthYear(mar23Fixture.toNumber(), true)}`;
+    const row = within(table).getByText(contract).closest('tr');
+    expect(row).toHaveTextContent('Borrow');
+}
+
 async function refreshDelisting(delisted?: CurrencySymbol) {
     const client = await renderConnected();
     expect(screen.getByText(usdcWarning)).toBeInTheDocument();
 
-    // Change only the status. Keep the same populated positions on screen.
+    // Dropping the position would also clear the warning and footer.
+    expectUsdcPosition();
     mock.currencyExists.mockClear();
     mock.currencyExists.mockImplementation(
         async (currency: Currency) => currency.symbol !== delisted
@@ -74,6 +82,7 @@ async function refreshDelisting(delisted?: CurrencySymbol) {
     await waitFor(() =>
         expect(screen.queryByText(footer)).not.toBeInTheDocument()
     );
+    expectUsdcPosition();
     expect(
         screen.queryByText(/Please note that your contracts for/)
     ).not.toBeInTheDocument();
