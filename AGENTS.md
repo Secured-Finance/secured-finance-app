@@ -71,7 +71,7 @@ The PR is **done** when:
 2. CI is green, and
 3. every review finding has a reply.
 
-Then add the `ready-for-human-review` label and **stop pushing**. The `Human Review Lock` check fails on any push while that label is on.
+Then add the `ready-for-human-review` label and **stop pushing**. Branch protection requires a fresh human approval for any push made after an approval.
 
 After the label is on:
 
